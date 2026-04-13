@@ -1,24 +1,10 @@
 import prisma from '@/lib/prisma';
 import { NextResponse } from 'next/server';
+import { getOrCreateSettings } from '@/lib/settings';
 
 export async function GET() {
   try {
-    let settings = await prisma.settings.findFirst();
-    
-    // If settings don't exist, create default settings
-    if (!settings) {
-      settings = await prisma.settings.create({
-        data: {
-          rate: 102,
-          withdrawMin: 50,
-          depositMin: 100,
-          trc20Address: "REDACTED",
-          erc20Address: "REDACTED",
-          trc20QrUrl: "images/trc20.png",
-          erc20QrUrl: "images/erc20.png",
-        },
-      });
-    }
+    const settings = await getOrCreateSettings(prisma);
 
     return NextResponse.json({
       depositMin: settings.depositMin,
