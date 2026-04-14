@@ -464,10 +464,6 @@ export default function exchangeDetailPage() {
         background: #dc3545;
     }
 
-    .pending {
-        background: #fb8c00;
-    }
-
     .status-label {
         margin-top: 8px;
         font-size: 14px;
