@@ -146,12 +146,12 @@ function ExchangeDetailPage() {
 
   // Step circles: submitted, processing, final
   const step1Class = "success";                                      // always submitted
-  const step2Class = isPending ? "pending" : isSuccess ? "success" : "success";
-  const step3Class = isPending ? "pending" : isSuccess ? "success" : "failed";
+  const step2Class = isPending ? "success grey" : isSuccess ? "success" : "success";
+  const step3Class = isPending ? "success grey" : isSuccess ? "success" : "failed";
 
   const step1Icon = "✓";
-  const step2Icon = isPending ? "…" : "✓";
-  const step3Icon = isPending ? "…" : isSuccess ? "✓" : "✕";
+  const step2Icon = "✓";
+  const step3Icon = isPending ? "✓" : isSuccess ? "✓" : "✕";
 
   const finalLabel = isPending ? "Pending" : isSuccess ? "Completed" : isFailed ? "Failed" : (tx?.status ? tx.status.charAt(0).toUpperCase() + tx.status.slice(1).toLowerCase() : "");
 
@@ -550,6 +550,10 @@ function ExchangeDetailPage() {
 
     .failed {
         background: #dc3545;
+    }
+
+    .circle.success.grey {
+        background: #b5b5b5;
     }
 
     .status-label {
