@@ -615,7 +615,7 @@ function ExchangeDetailPage() {
 .containerinner .status-line {
     padding: 20px 30px;
     background: #fff;
-    margin: 0 0 10px 0;
+    margin: 0;
 }
 
 .containerinner .status {}
