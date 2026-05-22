@@ -2873,8 +2873,8 @@ section.section-3 .screenshot-wrapper img.screenshot-img {
 }
 
 .screenshot-wrapper .overlay-box {
-    margin-bottom: 16px;
-    padding: 16px 12px;
+    margin-bottom: 0px;
+    padding: 16px 12px 0px 12px;
 	left: 0;
     position: relative;
     top: 48%;
