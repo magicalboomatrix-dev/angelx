@@ -2914,7 +2914,7 @@ section.hm-section-2  .rw .bx {
 
 .applinkdownload {
     padding: 10px 8px;
-    border-bottom: 1px solid #ccc;
+    border-bottom: 0px solid #ccc;
     display: flex;
     justify-content: space-between;
     position: relative;
