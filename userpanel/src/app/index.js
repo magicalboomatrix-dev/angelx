@@ -226,9 +226,6 @@ const reloadDataFun = async () => {
 				  </div>
 				</div>
 				    
-				    <p className="title">
-				      <b>AngelX official screenshot</b>
-				    </p>
 				  </section>
 			
             <section className="section-2 hm-section-2">
