@@ -979,7 +979,7 @@ const reloadDataFun = async () => {
             </div>
 
 	<div id="floater" style={{}}>
-  <a href="javascript:void(0)" target="_blank">
+  <a href="https://t.me/angelxexchange" target="_blank">
     <img src="/images/telegram.png" alt="telegram" />
   </a>
 </div>
