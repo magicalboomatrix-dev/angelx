@@ -2876,7 +2876,7 @@ section.section-3 .screenshot-wrapper img.screenshot-img {
     margin-bottom: 16px;
     padding: 16px 12px;
 	left: 0;
-    position: absolute;
+    position: relative;
     top: 48%;
     width: 100%;
 }
