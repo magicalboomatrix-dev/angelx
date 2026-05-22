@@ -984,11 +984,11 @@ const reloadDataFun = async () => {
 	<div id="floater" style={{}}>
   <a href="javascript:void(0)" target="_blank">
     <div className="whatsapp-floatter-icon">
-      <img src="assets/images/whatsapp.png" alt="WhatsApp" />
+      <img src="/images/whatsapp.png" alt="WhatsApp" />
     </div>
   </a>
   <a href="javascript:void(0)" target="_blank">
-    <img src="assets/images/telegram.png" alt="telegram" />
+    <img src="/images/telegram.png" alt="telegram" />
   </a>
 </div>
 
