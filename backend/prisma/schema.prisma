@@ -8,35 +8,55 @@ datasource db {
 }
 
 model User {
-  id            Int       @id @default(autoincrement())
-  phone         String    @unique
-  password      String?
-  referralCode  String    @unique
-  referredBy    String?
-  walletBalance Float     @default(0)
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  id               Int       @id @default(autoincrement())
+  phone            String    @unique
+  password         String?
+  fullName         String?
+  email            String?   @unique
+  referralCode     String    @unique
+  referredBy       String?
+  status           String    @default("ACTIVE")
+  suspensionReason String?
+  suspendedAt      DateTime?
+  suspendedBy      String?
+  tokensValidFrom  DateTime?
+  lastLoginAt      DateTime?
+  walletBalance    Float     @default(0)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
-  deposits      Deposit[]
-  withdrawals   Withdrawal[]
-  sells         Sell[]
-  bankCards     BankCard[]
-  cryptoWallets CryptoWallet[]
-  walletHistories WalletHistory[]
-  otps          Otp[]
-  referralsGiven Referral[] @relation("referrer")
-  referralsReceived Referral[] @relation("referred")
+  deposits          Deposit[]
+  withdrawals       Withdrawal[]
+  sells             Sell[]
+  bankCards         BankCard[]
+  cryptoWallets     CryptoWallet[]
+  walletHistories   WalletHistory[]
+  otps              Otp[]
+  referralsGiven    Referral[]      @relation("referrer")
+  referralsReceived Referral[]      @relation("referred")
+  notes             UserNote[]
 
   @@map("users")
 }
 
 model AdminUser {
-  id        Int      @id @default(autoincrement())
-  email     String   @unique
-  password  String
-  name      String   @default("Admin")
-  role      String   @default("admin")
-  createdAt DateTime @default(now())
+  id                  Int       @id @default(autoincrement())
+  email               String    @unique
+  password            String
+  name                String    @default("Admin")
+  role                String    @default("admin")
+  disabled            Boolean   @default(false)
+  tokenVersion        Int       @default(0)
+  totpEnabled         Boolean   @default(false)
+  totpSecret          String?
+  totpPendingSecret   String?
+  totpLastStep        Int?
+  totpEnabledAt       DateTime?
+  recoveryCodes       Json?
+  failedLoginAttempts Int       @default(0)
+  lockedUntil         DateTime?
+  lastLoginAt         DateTime?
+  createdAt           DateTime  @default(now())
 
   @@map("admin_users")
 }
@@ -49,70 +69,118 @@ model Otp {
   used      Boolean  @default(false)
   createdAt DateTime @default(now())
 
-  user      User?    @relation(fields: [phone], references: [phone])
+  user User? @relation(fields: [phone], references: [phone])
 
   @@map("otps")
 }
 
 model Deposit {
-  id           Int      @id @default(autoincrement())
-  userId       Int
-  amount       Float
-  network      String   @default("TRC20")
-  txHash       String?
-  depositId    String?
-  status       String   @default("PENDING")
-  adminRemark  String?
-  referenceId  String   @unique
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-  reviewedAt   DateTime?
+  id               Int       @id @default(autoincrement())
+  userId           Int
+  amount           Float
+  network          String    @default("TRC20")
+  txHash           String?
+  depositId        String?
+  address          String?
+  fee              Float     @default(0)
+  netAmount        Float?
+  description      String?
+  history          Json?
+  status           String    @default("PENDING")
+  adminRemark      String?
+  rejectionReason  String?
+  reversalReason   String?
+  claimedById      Int?
+  claimedByEmail   String?
+  claimedAt        DateTime?
+  processedById    Int?
+  processedByEmail String?
+  processedAt      DateTime?
+  reversedAt       DateTime?
+  reversedByEmail  String?
+  referenceId      String    @unique
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  reviewedAt       DateTime?
 
-  user         User     @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id])
 
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+  @@index([txHash])
   @@map("deposits")
 }
 
 model Withdrawal {
-  id            Int      @id @default(autoincrement())
-  userId        Int
-  amount        Float
-  walletAddress String?
-  walletId      Int?
-  currency      String   @default("USDT")
-  network       String   @default("TRC20")
-  status        String   @default("PENDING")
-  adminRemark   String?
-  referenceId   String   @unique
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-  reviewedAt    DateTime?
+  id               Int       @id @default(autoincrement())
+  userId           Int
+  amount           Float
+  walletAddress    String?
+  walletId         Int?
+  currency         String    @default("USDT")
+  network          String    @default("TRC20")
+  fee              Float     @default(0)
+  netAmount        Float?
+  history          Json?
+  payoutRef        String?
+  status           String    @default("PENDING")
+  adminRemark      String?
+  rejectionReason  String?
+  claimedById      Int?
+  claimedByEmail   String?
+  claimedAt        DateTime?
+  processedById    Int?
+  processedByEmail String?
+  processedAt      DateTime?
+  referenceId      String    @unique
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  reviewedAt       DateTime?
 
-  user          User     @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id])
 
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+  @@index([payoutRef])
   @@map("withdrawals")
 }
 
 model Sell {
-  id           Int      @id @default(autoincrement())
-  userId       Int
-  amount       Float
-  bankId       Int?
-  paymentMethod String  @default("IMPS")
-  accountNo    String?
-  ifsc         String?
-  payeeName    String?
-  bankName     String?
-  status       String   @default("PENDING")
-  adminRemark  String?
-  referenceId  String   @unique
-  network      String   @default("BANK")
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-  reviewedAt   DateTime?
+  id               Int       @id @default(autoincrement())
+  userId           Int
+  amount           Float
+  bankId           Int?
+  paymentMethod    String    @default("IMPS")
+  accountNo        String?
+  ifsc             String?
+  payeeName        String?
+  bankName         String?
+  rate             Float?
+  inrAmount        Float?
+  fee              Float     @default(0)
+  netAmount        Float?
+  history          Json?
+  payoutRef        String?
+  status           String    @default("PENDING")
+  adminRemark      String?
+  rejectionReason  String?
+  claimedById      Int?
+  claimedByEmail   String?
+  claimedAt        DateTime?
+  processedById    Int?
+  processedByEmail String?
+  processedAt      DateTime?
+  referenceId      String    @unique
+  network          String    @default("BANK")
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  reviewedAt       DateTime?
 
-  user         User     @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id])
 
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+  @@index([payoutRef])
   @@map("sells")
 }
 
@@ -126,7 +194,7 @@ model BankCard {
   isSelected Boolean  @default(false)
   createdAt  DateTime @default(now())
 
-  user       User     @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id])
 
   @@map("bank_cards")
 }
@@ -139,7 +207,7 @@ model CryptoWallet {
   currency  String   @default("USDT")
   createdAt DateTime @default(now())
 
-  user      User     @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id])
 
   @@map("crypto_wallets")
 }
@@ -151,29 +219,39 @@ model Referral {
   rewardAmount   Float    @default(0)
   createdAt      DateTime @default(now())
 
-  referrer       User     @relation("referrer", fields: [referrerId], references: [id])
-  referredUser   User     @relation("referred", fields: [referredUserId], references: [id])
+  referrer     User @relation("referrer", fields: [referrerId], references: [id])
+  referredUser User @relation("referred", fields: [referredUserId], references: [id])
 
   @@map("referrals")
 }
 
 model WalletHistory {
-  id            Int      @id @default(autoincrement())
-  userId        Int
-  type          String
-  source        String
-  amount        Float
-  balanceBefore Float
-  balanceAfter  Float
-  remarks       String?
-  referenceId   String?
-  adminId       Int?
-  adminEmail    String?
-  createdAt     DateTime @default(now())
+  id              Int      @id @default(autoincrement())
+  userId          Int
+  type            String
+  source          String
+  amount          Float
+  balanceBefore   Float
+  balanceAfter    Float
+  kind            String?
+  category        String?
+  note            String?
+  transactionType String?
+  transactionId   String?
+  fromUserId      Int?
+  actorId         Int?
+  actorEmail      String?
+  actorRole       String?
+  remarks         String?
+  referenceId     String?
+  adminId         Int?
+  adminEmail      String?
+  createdAt       DateTime @default(now())
 
-  user          User     @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id])
 
   @@index([userId, createdAt])
+  @@index([kind, createdAt])
   @@map("wallet_histories")
 }
 
@@ -186,15 +264,37 @@ model SystemSetting {
 }
 
 model AdminAuditLog {
-  id          Int      @id @default(autoincrement())
-  adminId     Int
-  adminEmail  String
-  action      String
-  entityType  String
-  entityId    Int?
-  details     String?
-  ipAddress   String?
-  createdAt   DateTime @default(now())
+  id         Int      @id @default(autoincrement())
+  adminId    Int?
+  adminEmail String
+  actorRole  String   @default("admin")
+  action     String
+  entityType String?
+  entityId   Int?
+  targetType String?
+  targetId   String?
+  summary    String?
+  changes    Json?
+  details    String?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
 
+  @@index([createdAt])
+  @@index([action, createdAt])
+  @@index([targetType, targetId])
   @@map("admin_audit_logs")
+}
+
+model UserNote {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  text       String
+  adminId    Int?
+  adminEmail String
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, createdAt])
+  @@map("user_notes")
 }

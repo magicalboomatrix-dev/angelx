@@ -11,5 +11,6 @@ router.get('/referral-rewards', require('../middleware/auth').authMiddleware, au
 
 // Admin login
 router.post('/admin/login', authController.adminLogin);
+router.get('/admin/me', require('../middleware/auth').adminMiddleware, authController.getAdminMe);
 
 module.exports = router;

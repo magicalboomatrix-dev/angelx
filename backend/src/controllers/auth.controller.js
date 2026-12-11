@@ -3,6 +3,7 @@ const { issueRefreshToken } = require('../utils/refreshToken');
 const bcrypt = require('bcryptjs');
 const prisma = require('../config/database');
 const { generateReferralCode } = require('../utils/helpers');
+const { decryptSecret, matchTotpStep } = require('../utils/totp');
 
 const JWT_SECRET = process.env.JWT_SECRET;
 const REFRESH_SECRET = process.env.REFRESH_SECRET || JWT_SECRET;
@@ -163,6 +164,7 @@ exports.verifyOtp = async (req, res) => {
     if (DEV_BYPASS && otp === '1234') {
       let user = await prisma.user.findUnique({ where: { phone } });
       if (!user) return res.status(400).json({ error: 'User not found' });
+      if (user.status === 'SUSPENDED') return res.status(403).json({ error: 'Account suspended' });
       user = await attachReferralIfEligible(user, referralCode);
       const token = jwt.sign({ id: user.id, phone: user.phone, role: 'user' }, JWT_SECRET, { expiresIn: '7d' });
       issueRefreshToken(res, { id: user.id, phone: user.phone, role: 'user' });
@@ -192,6 +194,7 @@ exports.verifyOtp = async (req, res) => {
 
     let user = await prisma.user.findUnique({ where: { phone } });
     if (!user) return res.status(400).json({ error: 'User not found' });
+    if (user.status === 'SUSPENDED') return res.status(403).json({ error: 'Account suspended' });
 
     user = await attachReferralIfEligible(user, referralCode);
 
@@ -352,33 +355,103 @@ exports.logout = async (req, res) => {
   }
 };
 
+async function recordAdminLogin(action, admin, req, details) {
+  try {
+    await prisma.adminAuditLog.create({
+      data: {
+        adminId: admin.id,
+        adminEmail: admin.email,
+        action,
+        entityType: 'admin',
+        entityId: admin.id,
+        details: details || null,
+        ipAddress: req.ip || req.connection?.remoteAddress || null,
+      },
+    });
+  } catch (err) {
+    console.error('Admin login audit error:', err.message);
+  }
+}
+
+async function registerFailedLogin(admin, req, reason) {
+  const attempts = (admin.failedLoginAttempts || 0) + 1;
+  const locked = attempts >= 5;
+  await prisma.adminUser.update({
+    where: { id: admin.id },
+    data: {
+      failedLoginAttempts: locked ? 0 : attempts,
+      lockedUntil: locked ? new Date(Date.now() + 15 * 60 * 1000) : admin.lockedUntil,
+    },
+  });
+  await recordAdminLogin(locked ? 'ADMIN_LOCKED' : 'ADMIN_LOGIN_FAILED', admin, req, reason);
+}
+
 exports.adminLogin = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password, code } = req.body;
 
     if (!email || !password) {
-      return res.status(400).json({ error: 'Email and password required' });
+      return res.status(400).json({ error: 'Email and password are required' });
     }
 
-    const admin = await prisma.adminUser.findUnique({ where: { email } });
+    const admin = await prisma.adminUser.findUnique({ where: { email: String(email).toLowerCase().trim() } });
     if (!admin) {
-      return res.status(401).json({ error: 'Invalid credentials' });
+      return res.status(401).json({ error: 'Invalid email or password' });
     }
 
-    const isValid = await bcrypt.compare(password, admin.password);
-    if (!isValid) {
-      return res.status(401).json({ error: 'Invalid credentials' });
+    if (admin.lockedUntil && new Date(admin.lockedUntil).getTime() > Date.now()) {
+      return res.status(429).json({ error: 'Too many failed attempts. Try again in a few minutes.' });
     }
+
+    const isValid = await bcrypt.compare(String(password), admin.password);
+    if (!isValid) {
+      await registerFailedLogin(admin, req, 'Wrong password');
+      return res.status(401).json({ error: 'Invalid email or password' });
+    }
+
+    if (admin.disabled) {
+      return res.status(403).json({ error: 'This admin account is disabled' });
+    }
+
+    if (admin.totpEnabled) {
+      if (!code) {
+        return res.json({ twoFactorRequired: true });
+      }
+      const secret = decryptSecret(admin.totpSecret);
+      const step = matchTotpStep(secret, code);
+      if (step === null || (admin.totpLastStep !== null && step <= admin.totpLastStep)) {
+        await registerFailedLogin(admin, req, 'Wrong two-factor code');
+        return res.status(400).json({ error: 'That authentication code is not valid', twoFactorRequired: true });
+      }
+      await prisma.adminUser.update({ where: { id: admin.id }, data: { totpLastStep: step } });
+    }
+
+    await prisma.adminUser.update({
+      where: { id: admin.id },
+      data: { failedLoginAttempts: 0, lockedUntil: null, lastLoginAt: new Date() },
+    });
+    await recordAdminLogin('ADMIN_LOGIN', admin, req, 'Signed in');
 
     const token = jwt.sign(
-      { id: admin.id, email: admin.email, role: 'admin' },
+      { id: admin.id, email: admin.email, role: 'admin', tv: admin.tokenVersion },
       JWT_SECRET,
       { expiresIn: '7d' }
     );
     issueRefreshToken(res, { id: admin.id, email: admin.email, role: 'admin' });
-    return res.json({ token, admin: { id: admin.id, email: admin.email, name: admin.name } });
+    return res.json({ token, admin: { id: admin.id, email: admin.email, name: admin.name, role: admin.role } });
   } catch (err) {
     console.error('Admin login error:', err);
     return res.status(500).json({ error: 'Login failed' });
   }
+};
+
+exports.getAdminMe = async (req, res) => {
+  return res.json({
+    admin: {
+      id: req.admin.id,
+      email: req.admin.email,
+      name: req.admin.name,
+      role: req.admin.role,
+    },
+  });
 };
