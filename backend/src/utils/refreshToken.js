@@ -6,8 +6,9 @@ const REFRESH_SECRET = process.env.REFRESH_SECRET || JWT_SECRET;
 
 // Issue refresh token as httpOnly cookie
 exports.issueRefreshToken = (res, user) => {
+  const identifier = user.phone || user.email;
   const refreshToken = jwt.sign(
-    { id: user.id, phone: user.phone, role: user.role },
+    { id: user.id, phone: identifier, role: user.role },
     REFRESH_SECRET,
     { expiresIn: '30d' }
   );
