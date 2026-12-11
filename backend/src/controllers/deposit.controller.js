@@ -90,11 +90,11 @@ exports.getDepositInfo = async (req, res) => {
 
     return res.json({
       TRC20: {
-        address: settingsMap.trc20_wallet_address || 'REDACTED',
+        address: settingsMap.trc20_wallet_address || '',
         qrUrl: settingsMap.trc20_qr_url || '/images/trc20.png',
       },
       BEP20: {
-        address: settingsMap.bep20_wallet_address || 'REDACTED',
+        address: settingsMap.bep20_wallet_address || '',
         qrUrl: settingsMap.bep20_qr_url || '/images/bep20.jpg',
       },
     });

@@ -1,6 +1,6 @@
 # AngelX - USDT Exchange Platform
 
-A modern, full-stack cryptocurrency exchange platform built with Next.js 15, Prisma, and PostgreSQL.
+A modern, full-stack cryptocurrency exchange platform built with Next.js 15 and Express.
 
 ## Features
 
@@ -28,17 +28,13 @@ A modern, full-stack cryptocurrency exchange platform built with Next.js 15, Pri
 ## Tech Stack
 
 - **Frontend**: Next.js 15 (App Router), React 19
-- **Backend**: Next.js API Routes
-- **Database**: PostgreSQL with Prisma ORM
-- **Authentication**: JWT tokens, HTTP-only cookies (admin)
-- **Email**: Nodemailer
+- **Backend**: Express API
+- **Authentication**: JWT tokens, HTTP-only cookies
 - **Styling**: CSS Modules
 
 ## Prerequisites
 
 - Node.js 18+ installed
-- PostgreSQL database
-- Gmail account for email OTP (or other SMTP service)
 
 ## Setup Instructions
 
@@ -57,71 +53,15 @@ npm install
 
 ### 3. Configure environment variables
 
-Create a `.env` file in the root directory:
+Configure the required environment variables in your deployment environment (`.env` is gitignored and never committed).
 
-```env
-# Database
-DATABASE_URL="postgresql://REDACTED"
-
-# JWT Secret (change this to a secure random string)
-JWT_SECRET="REDACTED"
-
-# Email Configuration (Gmail)
-EMAIL_USER="your-email@gmail.com"
-EMAIL_PASS="your-gmail-app-password"
-
-# App
-NEXT_PUBLIC_APP_URL="http://localhost:3000"
-NODE_ENV="development"
-```
-
-**Note**: For Gmail, you need to:
-1. Enable 2-factor authentication
-2. Generate an App Password: https://myaccount.google.com/apppasswords
-3. Use the App Password (not your regular password) in EMAIL_PASS
-
-### 4. Setup Database
-
-```bash
-# Generate Prisma Client
-npx prisma generate
-
-# Run migrations
-npx prisma migrate dev
-
-# Seed the database (creates admin user and default settings)
-
-```
-
-### 5. Run the development server
+### 4. Run the development server
 
 ```bash
 npm run dev
 ```
 
 The app will be available at [http://localhost:3000](http://localhost:3000)
-
-## Default Credentials
-
-### Admin Login
-- URL: http://localhost:3000/admin/login
-- Email: admin@example.invalid
-- Password: REDACTED
-
-### User Login
-- Users can register by entering their email
-- An OTP will be sent to their email for verification
-
-## Database Schema
-
-The application uses the following main models:
-
-- **User**: User accounts with email-based authentication
-- **BankCard**: User bank cards for withdrawals
-- **Wallet**: User USDT wallet balances
-- **Transaction**: Deposit/withdrawal transactions
-- **Admin**: Admin accounts with password authentication
-- **Settings**: Platform-wide settings (rates, limits, addresses)
 
 ## API Routes
 
@@ -165,31 +105,9 @@ The application uses the following main models:
 
 ```
 angelx/
-├── prisma/
-│   ├── schema.prisma       # Database schema
-
-│   └── migrations/        # Migration files
-├── public/
-│   ├── images/            # Static images
-│   └── css/               # Global styles
-├── src/
-│   └── app/
-│       ├── lib/           # Utility functions
-│       │   ├── prisma.js  # Prisma client
-│       │   ├── auth.js    # User auth helpers
-│       │   ├── adminAuth.js # Admin auth helpers
-│       │   └── mailer.js  # Email service
-│       ├── api/           # API routes
-│       │   ├── auth/      # User authentication
-│       │   ├── admin/     # Admin APIs
-│       │   └── ...        # Other APIs
-│       ├── admin/         # Admin dashboard pages
-│       ├── home/          # User home page
-│       ├── login/         # Login pages
-│       └── ...            # Other user pages
-├── .env                   # Environment variables
-├── package.json
-└── next.config.mjs
+├── backend/
+├── adminpanel/
+└── userpanel/
 ```
 
 ## Useful Commands
@@ -200,41 +118,16 @@ npm run dev              # Start dev server
 npm run build           # Build for production
 npm run start           # Start production server
 
-# Database
-npx prisma generate     # Generate Prisma Client
-npx prisma migrate dev  # Create and apply migrations
-npx prisma studio       # Open Prisma Studio (DB GUI)
-
-
 # Linting
 npm run lint           # Run Next.js linter
 ```
 
-## Troubleshooting
-
-### Email OTP not sending
-- Verify EMAIL_USER and EMAIL_PASS in .env
-- For Gmail, ensure you're using an App Password, not your regular password
-- Check that 2FA is enabled on your Gmail account
-
-### Database connection errors
-- Verify DATABASE_URL is correct
-- Ensure PostgreSQL is running
-- Check database credentials and database name
-
-### Prisma errors
-- Run `npx prisma generate` after schema changes
-- Run `npx prisma migrate dev` to apply migrations
-- Try `npx prisma migrate reset` to reset the database (⚠️ deletes all data)
-
 ## Production Deployment
 
 ### Environment Variables
-Update these for production:
-- Change JWT_SECRET to a strong random string
-- Update DATABASE_URL to production database
-- Configure production email service
-- Set NODE_ENV="production"
+Set all required secrets in your hosting provider's environment settings:
+- Use a strong random string for `JWT_SECRET` and `REFRESH_SECRET`
+- Set `NODE_ENV="production"`
 
 ### Build and Deploy
 

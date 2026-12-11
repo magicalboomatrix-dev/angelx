@@ -229,7 +229,7 @@ export default function DashboardLayout({ children }) {
                   Live admin workspace
                 </div>
                 <div className="bg-slate-950 px-3.5 py-2 text-xs font-medium text-slate-100 shadow-lg shadow-slate-900/10">
-                  {admin?.email || 'admin@example.invalid'}
+                  {admin?.email || 'Admin'}
                 </div>
               </div>
             </div>

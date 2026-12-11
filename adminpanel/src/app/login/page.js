@@ -114,7 +114,7 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="min-h-11.5 w-full  border border-slate-300/70 bg-white/90 px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-sky-400/70 focus:ring-4 focus:ring-sky-100"
-                  placeholder="admin@example.invalid"
+                  placeholder="Enter admin email"
                   required
                 />
               </div>
