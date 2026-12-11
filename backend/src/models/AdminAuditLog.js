@@ -1,10 +1,10 @@
 const mongoose = require('mongoose');
 
 const adminAuditLogSchema = new mongoose.Schema({
-  adminId: { type: mongoose.Schema.Types.ObjectId, ref: 'AdminUser', required: true, index: true },
+  adminId: { type: mongoose.Schema.Types.ObjectId, ref: 'AdminUser', required: true },
   adminEmail: { type: String, required: true },
   actorRole: { type: String, default: 'admin' },
-  action: { type: String, required: true, index: true },
+  action: { type: String, required: true },
   entityType: { type: String },
   entityId: { type: mongoose.Schema.Types.ObjectId },
   targetType: { type: String },

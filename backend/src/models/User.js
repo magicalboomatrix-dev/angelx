@@ -1,9 +1,9 @@
 const mongoose = require('mongoose');
 
 const userSchema = new mongoose.Schema({
-  phone: { type: String, required: true, unique: true, index: true },
+  phone: { type: String, required: true, unique: true },
   password: { type: String },
-  referralCode: { type: String, required: true, unique: true, index: true },
+  referralCode: { type: String, required: true, unique: true },
   referredBy: { type: String, index: true },
   walletBalance: { type: mongoose.Types.Decimal128, default: '0.000000' },
   fullName: { type: String },
@@ -16,8 +16,6 @@ const userSchema = new mongoose.Schema({
   updatedAt: { type: Date, default: Date.now }
 });
 
-userSchema.index({ referralCode: 1 });
-userSchema.index({ phone: 1 });
 userSchema.index({ referredBy: 1 });
 
 userSchema.pre('save', function(next) {
