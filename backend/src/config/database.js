@@ -1,25 +1,37 @@
-const { PrismaClient } = require('@prisma/client');
+const mongoose = require('mongoose');
 
-const prisma = new PrismaClient({
-  log: process.env.NODE_ENV === 'development' ? ['error', 'warn'] : ['error'],
-});
+let isConnected = false;
 
-// Handle connection errors gracefully
-prisma.$on('error', (e) => {
-  console.error('Prisma error:', e);
-});
-
-// Test database connection on startup
-async function testConnection() {
-  try {
-    await prisma.$connect();
-    console.log('✅ Database connected successfully');
-  } catch (error) {
-    console.error('❌ Database connection failed:', error.message);
-    // Don't exit process - let the app retry connections on requests
+const connectDB = async () => {
+  if (isConnected) {
+    return mongoose.connection;
   }
-}
 
-testConnection();
+  const uri = process.env.DATABASE_URL || process.env.MONGODB_URI;
+  if (!uri) {
+    throw new Error('DATABASE_URL or MONGODB_URI environment variable is not set');
+  }
 
-module.exports = prisma;
+  try {
+    await mongoose.connect(uri, {
+      maxPoolSize: 10,
+      serverSelectionTimeoutMS: 5000,
+      socketTimeoutMS: 45000,
+    });
+    isConnected = true;
+    console.log('✅ MongoDB connected successfully');
+    return mongoose.connection;
+  } catch (error) {
+    console.error('❌ MongoDB connection error:', error.message);
+    throw error;
+  }
+};
+
+const disconnectDB = async () => {
+  if (isConnected) {
+    await mongoose.disconnect();
+    isConnected = false;
+  }
+};
+
+module.exports = { connectDB, disconnectDB, getConnection: () => mongoose.connection };

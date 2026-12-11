@@ -1,7 +1,11 @@
-const prisma = require('../config/database');
+const Sell = require('../models/Sell');
+const Withdrawal = require('../models/Withdrawal');
+const User = require('../models/User');
+const SystemSetting = require('../models/SystemSetting');
+const CryptoWallet = require('../models/CryptoWallet');
 const { generateReferenceId } = require('../utils/helpers');
+const { toDecimal128, fromDecimal128 } = require('../utils/mongoose');
 
-// POST /api/admin/selling-request — sell USDT for INR via bank
 exports.createSellRequest = async (req, res) => {
   try {
     const { bank, amount, paymentMethod } = req.body;
@@ -11,35 +15,25 @@ exports.createSellRequest = async (req, res) => {
     }
 
     const normalizedPaymentMethod = paymentMethod === 'CMD' ? 'CMD' : 'IMPS';
-
     const parsedAmount = parseFloat(amount);
 
-    // Check minimum sell based on payment method
     const minSettingKey = normalizedPaymentMethod === 'CMD' ? 'min_cmd' : 'min_imps';
-    const minSetting = await prisma.systemSetting.findUnique({
-      where: { key: minSettingKey },
-    });
+    const minSetting = await SystemSetting.findOne({ key: minSettingKey });
     const minAmount = minSetting ? parseFloat(minSetting.value) : (normalizedPaymentMethod === 'CMD' ? 500 : 100);
 
     if (parsedAmount < minAmount) {
       return res.status(400).json({ error: `Minimum ${normalizedPaymentMethod} amount is ${minAmount} USDT` });
     }
 
-    // Check balance
-    const user = await prisma.user.findUnique({ where: { id: req.user.id } });
+    const user = await User.findById(req.user.id).lean();
     if (!user) return res.status(404).json({ error: 'User not found' });
 
-    // Calculate available balance (total - pending)
-    const pendingSells = await prisma.sell.aggregate({
-      where: { userId: req.user.id, status: { in: ['PENDING', 'PROCESSING'] } },
-      _sum: { amount: true },
-    });
-    const pendingWithdrawals = await prisma.withdrawal.aggregate({
-      where: { userId: req.user.id, status: { in: ['PENDING', 'PROCESSING'] } },
-      _sum: { amount: true },
-    });
-    const progressing = (pendingSells._sum.amount || 0) + (pendingWithdrawals._sum.amount || 0);
-    const available = user.walletBalance - progressing;
+    const [pendingSells, pendingWithdrawals] = await Promise.all([
+      Sell.aggregate([{ $match: { userId: user._id, status: { $in: ['PENDING', 'PROCESSING'] } } }, { $group: { _id: null, total: { $sum: '$amount' } } }]),
+      Withdrawal.aggregate([{ $match: { userId: user._id, status: { $in: ['PENDING', 'PROCESSING'] } } }, { $group: { _id: null, total: { $sum: '$amount' } } }])
+    ]);
+    const progressing = fromDecimal128(pendingSells[0]?.total) + fromDecimal128(pendingWithdrawals[0]?.total);
+    const available = fromDecimal128(user.walletBalance) - progressing;
 
     if (parsedAmount > available) {
       return res.status(400).json({ error: `Insufficient balance. Available: ${available.toFixed(2)} USDT` });
@@ -47,30 +41,27 @@ exports.createSellRequest = async (req, res) => {
 
     const referenceId = generateReferenceId('SELL');
 
-    const sell = await prisma.sell.create({
-      data: {
-        userId: req.user.id,
-        amount: parsedAmount,
-        bankId: bank?.id ? parseInt(bank.id) : null,
-        paymentMethod: normalizedPaymentMethod,
-        accountNo: bank?.accountNo || null,
-        ifsc: bank?.ifsc || null,
-        payeeName: bank?.payeeName || null,
-        bankName: bank?.bankName || null,
-        referenceId,
-        status: 'PENDING',
-        network: 'BANK',
-      },
+    const sell = await Sell.create({
+      userId: req.user.id,
+      amount: toDecimal128(parsedAmount),
+      bankId: bank?.id ? bank.id : null,
+      paymentMethod: normalizedPaymentMethod,
+      accountNo: bank?.accountNo || null,
+      ifsc: bank?.ifsc || null,
+      payeeName: bank?.payeeName || null,
+      bankName: bank?.bankName || null,
+      referenceId,
+      status: 'PENDING',
+      network: 'BANK',
     });
 
-    return res.json({ message: 'Selling request submitted successfully', id: sell.id, sell });
+    return res.json({ message: 'Selling request submitted successfully', id: sell._id, sell });
   } catch (err) {
     console.error('Create sell request error:', err);
     return res.status(500).json({ error: 'Failed to submit selling request' });
   }
 };
 
-// POST /api/sell-usdt — crypto withdrawal
 exports.sellUsdt = async (req, res) => {
   try {
     const { amount, walletId } = req.body;
@@ -81,64 +72,47 @@ exports.sellUsdt = async (req, res) => {
 
     const parsedAmount = parseFloat(amount);
 
-    // Check minimum withdrawal
-    const minWithdrawSetting = await prisma.systemSetting.findUnique({
-      where: { key: 'min_withdrawal' },
-    });
+    const minWithdrawSetting = await SystemSetting.findOne({ key: 'min_withdrawal' });
     const minWithdraw = minWithdrawSetting ? parseFloat(minWithdrawSetting.value) : 50;
 
     if (parsedAmount < minWithdraw) {
       return res.status(400).json({ error: `Minimum withdrawal is ${minWithdraw} USDT` });
     }
 
-    // Check balance
-    const user = await prisma.user.findUnique({ where: { id: req.user.id } });
+    const user = await User.findById(req.user.id).lean();
     if (!user) return res.status(404).json({ error: 'User not found' });
 
-    const pendingSells = await prisma.sell.aggregate({
-      where: { userId: req.user.id, status: { in: ['PENDING', 'PROCESSING'] } },
-      _sum: { amount: true },
-    });
-    const pendingWithdrawals = await prisma.withdrawal.aggregate({
-      where: { userId: req.user.id, status: { in: ['PENDING', 'PROCESSING'] } },
-      _sum: { amount: true },
-    });
-    const progressing = (pendingSells._sum.amount || 0) + (pendingWithdrawals._sum.amount || 0);
-    const available = user.walletBalance - progressing;
+    const [pendingSells, pendingWithdrawals] = await Promise.all([
+      Sell.aggregate([{ $match: { userId: user._id, status: { $in: ['PENDING', 'PROCESSING'] } } }, { $group: { _id: null, total: { $sum: '$amount' } } }]),
+      Withdrawal.aggregate([{ $match: { userId: user._id, status: { $in: ['PENDING', 'PROCESSING'] } } }, { $group: { _id: null, total: { $sum: '$amount' } } }])
+    ]);
+    const progressing = fromDecimal128(pendingSells[0]?.total) + fromDecimal128(pendingWithdrawals[0]?.total);
+    const available = fromDecimal128(user.walletBalance) - progressing;
 
     if (parsedAmount > available) {
       return res.status(400).json({ error: `Insufficient balance. Available: ${available.toFixed(2)} USDT` });
     }
 
-    // Get wallet address if walletId provided
     let walletAddress = null;
     let currency = 'USDT';
     let network = 'TRC20';
 
     if (walletId) {
-      const wallet = await prisma.cryptoWallet.findFirst({
-        where: { id: parseInt(walletId), userId: req.user.id },
-      });
-      if (wallet) {
-        walletAddress = wallet.address;
-        currency = wallet.currency;
-        network = wallet.network;
-      }
+      const wallet = await CryptoWallet.findOne({ _id: walletId, userId: req.user.id }).lean();
+      if (wallet) { walletAddress = wallet.address; currency = wallet.currency; network = wallet.network; }
     }
 
     const referenceId = generateReferenceId('WDR');
 
-    const withdrawal = await prisma.withdrawal.create({
-      data: {
-        userId: req.user.id,
-        amount: parsedAmount,
-        walletAddress,
-        walletId: walletId ? parseInt(walletId) : null,
-        currency,
-        network,
-        referenceId,
-        status: 'PENDING',
-      },
+    const withdrawal = await Withdrawal.create({
+      userId: req.user.id,
+      amount: toDecimal128(parsedAmount),
+      walletAddress,
+      walletId: walletId || null,
+      currency,
+      network,
+      referenceId,
+      status: 'PENDING',
     });
 
     return res.json({ message: 'Withdrawal request submitted successfully', withdrawal });

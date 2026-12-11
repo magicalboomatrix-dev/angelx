@@ -1,15 +1,13 @@
-const prisma = require('../config/database');
+const SystemSetting = require('../models/SystemSetting');
 
 exports.getLimits = async (req, res) => {
   try {
-    const settings = await prisma.systemSetting.findMany({
-      where: {
-        key: { in: ['usdt_rate', 'cmd_rate', 'imps_rate', 'min_deposit', 'min_withdrawal', 'min_sell', 'min_cmd', 'min_imps', 'support_link'] },
-      },
-    });
+    const settings = await SystemSetting.find({
+      key: { $in: ['usdt_rate', 'cmd_rate', 'imps_rate', 'min_deposit', 'min_withdrawal', 'min_sell', 'min_cmd', 'min_imps', 'support_link'] }
+    }).lean();
 
     const settingsMap = {};
-    settings.forEach((s) => { settingsMap[s.key] = s.value; });
+    settings.forEach(s => { settingsMap[s.key] = s.value; });
 
     return res.json({
       rate: parseFloat(settingsMap.usdt_rate || '102'),
@@ -22,8 +20,5 @@ exports.getLimits = async (req, res) => {
       impsMin: parseFloat(settingsMap.min_imps || '100'),
       supportLink: settingsMap.support_link || 'https://wa.me/+917056254884',
     });
-  } catch (err) {
-    console.error('Get limits error:', err);
-    return res.status(500).json({ error: 'Failed to fetch limits' });
-  }
+  } catch (err) { console.error('Get limits error:', err); return res.status(500).json({ error: 'Failed to fetch limits' }); }
 };

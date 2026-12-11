@@ -4,7 +4,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const path = require('path');
-const prisma = require('./config/database');
+const { connectDB } = require('./config/database');
 
 const authRoutes = require('./routes/auth.routes');
 const { walletRouter, cryptoWalletsRouter } = require('./routes/wallet.routes');
@@ -36,7 +36,7 @@ const limiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many requests, please try again later.' },
-  validate: { xForwardedForHeader: false }, // Disable X-Forwarded-For validation
+  validate: { xForwardedForHeader: false },
 });
 app.use(limiter);
 
@@ -45,7 +45,7 @@ const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 100,
   message: { error: 'Too many authentication attempts, please try again later.' },
-  validate: { xForwardedForHeader: false }, // Disable X-Forwarded-For validation
+  validate: { xForwardedForHeader: false },
 });
 
 // Body parsing
@@ -71,9 +71,12 @@ app.use('/api/admin', adminRoutes);
 // Health check
 app.get('/api/health', async (req, res) => {
   try {
-    // Test database connection
-    await prisma.$queryRaw`SELECT 1`;
-    res.json({ status: 'ok', database: 'connected', timestamp: new Date().toISOString() });
+    const db = require('mongoose').connection;
+    if (db.readyState === 1) {
+      res.json({ status: 'ok', database: 'connected', timestamp: new Date().toISOString() });
+    } else {
+      res.status(503).json({ status: 'error', database: 'disconnected', timestamp: new Date().toISOString() });
+    }
   } catch (error) {
     res.status(503).json({ status: 'error', database: 'disconnected', timestamp: new Date().toISOString() });
   }
@@ -90,8 +93,19 @@ app.use((req, res) => {
   res.status(404).json({ error: 'Endpoint not found' });
 });
 
-app.listen(PORT, () => {
-  console.log(`AngelX Backend running on port ${PORT}`);
-});
+// Connect to MongoDB and start server
+const startServer = async () => {
+  try {
+    await connectDB();
+    app.listen(PORT, () => {
+      console.log(`AngelX Backend running on port ${PORT}`);
+    });
+  } catch (error) {
+    console.error('Failed to start server:', error);
+    process.exit(1);
+  }
+};
+
+startServer();
 
 module.exports = app;
