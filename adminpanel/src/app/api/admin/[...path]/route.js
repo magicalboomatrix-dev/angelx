@@ -10,12 +10,17 @@ const MAX_AGE = 7 * 24 * 60 * 60;
 // The admin UI was written for same-origin API routes. This catch-all keeps those
 // calls working while the actual admin API runs in the Express backend.
 function cookieOptions() {
+  const isProduction = process.env.NODE_ENV === 'production';
+  // For cross-subdomain (admin.angelx.ind.in -> api.angelx.ind.in)
+  // Use 'none' for cross-site, 'lax' for same-site
+  const sameSite = isProduction ? 'none' : 'lax';
   return {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    secure: isProduction,
+    sameSite,
     path: '/',
     maxAge: MAX_AGE,
+    domain: isProduction ? '.angelx.ind.in' : undefined,
   };
 }
 
