@@ -224,13 +224,13 @@ exports.getMe = async (req, res) => {
       return res.status(404).json({ error: 'User not found' });
     }
 
-    // Calculate progressing amount (pending sells + pending withdrawals)
+    // Calculate progressing amount (open sells + open withdrawals, claimed ones included)
     const pendingSells = await prisma.sell.aggregate({
-      where: { userId: user.id, status: 'PENDING' },
+      where: { userId: user.id, status: { in: ['PENDING', 'PROCESSING'] } },
       _sum: { amount: true },
     });
     const pendingWithdrawals = await prisma.withdrawal.aggregate({
-      where: { userId: user.id, status: 'PENDING' },
+      where: { userId: user.id, status: { in: ['PENDING', 'PROCESSING'] } },
       _sum: { amount: true },
     });
 
@@ -244,7 +244,7 @@ exports.getMe = async (req, res) => {
         referralCode: user.referralCode,
         wallet: {
           total: user.walletBalance,
-          available: user.walletBalance - progressing,
+          available: Math.max(0, user.walletBalance - progressing),
           progressing,
         },
       },

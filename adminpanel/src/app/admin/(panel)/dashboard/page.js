@@ -240,10 +240,7 @@ export default function DashboardPage() {
             <StatTile label="INR paid out" value={`₹${compact(k.inrPaid.cur, { inr: true })}`} exact={fmtInr(k.inrPaid.cur)} delta={k.inrPaid} vs={prevText} icon="indian-rupee-sign" iconClass="iconBlue" />
             <StatTile label="Net flow" value={`${k.netFlow.cur > 0 ? "+" : ""}${compact(k.netFlow.cur)}`} exact={fmtUsdt(k.netFlow.cur)} unit="USDT" delta={k.netFlow} goodWhenUp={null} absolute vs={prevText} icon="balance-scale" iconClass="iconCyan" />
             <StatTile label="New users" value={compact(k.newUsers.cur)} delta={k.newUsers} vs={prevText} icon="user-plus" iconClass="iconGreen" href="/admin/users" />
-            <StatTile label="Referral commissions" value={compact(k.commissions.cur)} exact={fmtUsdt(k.commissions.cur)} unit="USDT" delta={k.commissions} goodWhenUp={null} vs={prevText} icon="gift" iconClass="iconOrange" href="/admin/referrals" />
             <StatTile label="INR waiting to be paid" value={`₹${compact(s.pendingInr, { inr: true })}`} exact={fmtInr(s.pendingInr)} note={`${s.openSells} open sell${s.openSells === 1 ? "" : "s"} · right now`} icon="hourglass-half" iconClass="iconOrange" href="/admin/sells" />
-            <StatTile label="Agent commissions" value={compact(k.agentCommissions.cur)} exact={fmtUsdt(k.agentCommissions.cur)} unit="USDT" delta={k.agentCommissions} goodWhenUp={null} vs={prevText} icon="user-tag" iconClass="iconPurple" href="/admin/agents" />
-            <StatTile label="Owed to agents" value={compact(s.agentOwed)} exact={fmtUsdt(s.agentOwed)} unit="USDT" note="Ready to be paid · right now" icon="wallet" iconClass="iconOrange" href="/admin/agents" />
             <StatTile label="User balances" value={compact(s.userBalances)} exact={fmtUsdt(s.userBalances)} unit="USDT" note={`Held by ${s.balanceHolders} user${s.balanceHolders === 1 ? "" : "s"} · right now`} icon="wallet" iconClass="iconBlue" />
           </div>
 

@@ -1,33 +1,8 @@
-'use client';
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { ensureAdminSession } from '@/lib/auth';
+import { redirect } from 'next/navigation';
 
+// The coin-style admin panel is the primary admin UI; its layout checks the
+// session and sends signed-out visitors to /admin/login. The legacy
+// /dashboard screens remain reachable by URL.
 export default function HomePage() {
-  const router = useRouter();
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function routeBySession() {
-      const token = await ensureAdminSession();
-      if (cancelled) {
-        return;
-      }
-
-      router.replace(token ? '/dashboard' : '/login');
-    }
-
-    routeBySession();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [router]);
-
-  return (
-    <div className="min-h-screen flex items-center justify-center">
-      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
-    </div>
-  );
+  redirect('/admin');
 }

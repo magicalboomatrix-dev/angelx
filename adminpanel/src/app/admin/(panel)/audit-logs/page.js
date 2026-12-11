@@ -16,7 +16,6 @@ const DEFAULTS = { role: '', action: '', q: '', from: '', to: '', page: '1' };
 const ROLE_OPTIONS = [
   { value: '', label: 'All roles' },
   { value: 'admin', label: 'Admins' },
-  { value: 'agent', label: 'Agents' },
 ];
 const ACTION_OPTIONS = [
   { value: '', label: 'All actions' },
@@ -26,7 +25,6 @@ const ACTION_OPTIONS = [
 const targetLink = (log) => {
   if (!log.targetId) return null;
   if (log.targetType === 'user') return { href: `/admin/users/${log.targetId}`, label: 'Open user' };
-  if (log.targetType === 'admin' && log.action.startsWith('AGENT_')) return { href: `/admin/agents/${log.targetId}?tab=history`, label: 'Open agent' };
   return null;
 };
 
@@ -76,7 +74,7 @@ export default function AuditLogPage() {
     <>
       <PageHeader
         title="Audit Log"
-        subtitle="Every admin and agent action: approvals, payouts, wallet and settings changes, and sign-ins."
+        subtitle="Every admin action: approvals, payouts, wallet and settings changes, and sign-ins."
         icon="clipboard-list"
         actions={<ExportButton href={exportUrl} />}
       />

@@ -1,6 +1,5 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
 import Icon from '../../components/Icon';
 import { useSearchParams } from 'next/navigation';
 import styles from '../../admin.module.css';
@@ -288,23 +287,6 @@ function ContentSection({ form, set }) {
   );
 }
 
-function ReferralSection({ form, set }) {
-  return (
-    <>
-      <SectionTitle icon="share-alt">Commission rates</SectionTitle>
-      <div className={styles.infoCard} style={{ marginBottom: 18 }}>
-        <Icon name="info-circle" style={{ color: 'var(--accent-1)', flexShrink: 0, marginTop: 2 }} />
-        <span>The percentage of each completed deposit and withdrawal paid to the people above the user in their referral chain.</span>
-      </div>
-      {[1, 2, 3, 4, 5].map((level) => (
-        <Field key={level} label={`Level ${level}${level === 1 ? ' (direct referrer)' : ''} (%)`} id={`referralLevel${level}`}>
-          <NumberInput id={`referralLevel${level}`} step="0.01" min="0" max="100" value={form[`referralLevel${level}`]} onChange={(v) => set(`referralLevel${level}`, v)} />
-        </Field>
-      ))}
-    </>
-  );
-}
-
 function HistorySection() {
   const [page, setPage] = useState(1);
   const { data, loading, error } = useFetch(`/api/admin/audit-logs?action=SETTINGS_UPDATED&page=${page}&pageSize=20`);
@@ -480,35 +462,6 @@ export default function AdminSettingsPage() {
               {active.id === 'display' && <DisplaySection form={form} set={set} />}
               {active.id === 'payments' && <PaymentsSection form={form} saved={saved} set={set} onReSign={() => save(null, { reSignWallet: true })} />}
               {active.id === 'content' && <ContentSection form={form} set={set} />}
-              {active.id === 'referral' && <ReferralSection form={form} set={set} />}
-              {active.id === 'team' && (
-                <>
-                  <SectionTitle icon="user-tag">Agent Commission Global Settings</SectionTitle>
-                  <div className={styles.twoCol}>
-                    <Field label="Highest allowed agent commission (%)" id="agentMaxCommission" hint="Ceiling for individual agent commission rates. Each agent has their own rate configured on their account.">
-                      <NumberInput id="agentMaxCommission" step="0.01" min="0" max="100" value={form.agentMaxCommission} onChange={(v) => set('agentMaxCommission', v)} />
-                    </Field>
-                    <Field label="Commission hold (days)" id="agentHoldDays" hint="Commission can be paid this long after the deposit, which leaves time to spot money being cycled.">
-                      <NumberInput id="agentHoldDays" min="0" max="365" value={form.agentHoldDays} onChange={(v) => set('agentHoldDays', v)} />
-                    </Field>
-                  </div>
-                  <div className={styles.twoCol}>
-                    <Field label="Minimum agent withdrawal (USDT)" id="agentWithdrawMin" hint="Smallest amount an agent can request in one withdrawal (0 for no minimum).">
-                      <NumberInput id="agentWithdrawMin" step="0.01" min="0" value={form.agentWithdrawMin} onChange={(v) => set('agentWithdrawMin', v)} />
-                    </Field>
-                    <Field label="Maximum agent withdrawal (USDT)" id="agentWithdrawMax" hint="Largest amount per agent withdrawal request (0 for no maximum).">
-                      <NumberInput id="agentWithdrawMax" step="0.01" min="0" value={form.agentWithdrawMax} onChange={(v) => set('agentWithdrawMax', v)} />
-                    </Field>
-                  </div>
-                  <div style={{ marginTop: 24, padding: 16, background: '#0b1329', borderRadius: 12, border: '1px solid #1e293b' }}>
-                    <div style={{ fontWeight: 600, color: '#f1f5f9', marginBottom: 6 }}>Manage Individual Agents</div>
-                    <p style={{ color: '#94a3b8', fontSize: 13, margin: '0 0 12px 0' }}>Create and manage affiliate agent accounts, configure individual commission rates, and track payouts.</p>
-                    <Link className={`${styles.btn} ${styles.btnPrimary}`} href="/admin/agents">
-                      <Icon name="user-tag" /> Go to Agents Dashboard
-                    </Link>
-                  </div>
-                </>
-              )}
               {active.id === 'history' && <HistorySection />}
             </div>
             {active.fields && (

@@ -31,11 +31,11 @@ exports.createSellRequest = async (req, res) => {
 
     // Calculate available balance (total - pending)
     const pendingSells = await prisma.sell.aggregate({
-      where: { userId: req.user.id, status: 'PENDING' },
+      where: { userId: req.user.id, status: { in: ['PENDING', 'PROCESSING'] } },
       _sum: { amount: true },
     });
     const pendingWithdrawals = await prisma.withdrawal.aggregate({
-      where: { userId: req.user.id, status: 'PENDING' },
+      where: { userId: req.user.id, status: { in: ['PENDING', 'PROCESSING'] } },
       _sum: { amount: true },
     });
     const progressing = (pendingSells._sum.amount || 0) + (pendingWithdrawals._sum.amount || 0);
@@ -96,11 +96,11 @@ exports.sellUsdt = async (req, res) => {
     if (!user) return res.status(404).json({ error: 'User not found' });
 
     const pendingSells = await prisma.sell.aggregate({
-      where: { userId: req.user.id, status: 'PENDING' },
+      where: { userId: req.user.id, status: { in: ['PENDING', 'PROCESSING'] } },
       _sum: { amount: true },
     });
     const pendingWithdrawals = await prisma.withdrawal.aggregate({
-      where: { userId: req.user.id, status: 'PENDING' },
+      where: { userId: req.user.id, status: { in: ['PENDING', 'PROCESSING'] } },
       _sum: { amount: true },
     });
     const progressing = (pendingSells._sum.amount || 0) + (pendingWithdrawals._sum.amount || 0);

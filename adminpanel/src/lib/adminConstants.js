@@ -90,32 +90,14 @@ export const AUDIT_ACTIONS = {
   TWO_FACTOR_RESET: { label: 'Two-factor reset', tone: 'yellow' },
   RECOVERY_CODE_USED: { label: 'Recovery code used', tone: 'yellow' },
   RECOVERY_CODES_RENEWED: { label: 'Recovery codes renewed', tone: 'yellow' },
-  AGENT_UPDATED: { label: 'Agent updated', tone: 'blue' },
-  AGENT_CODE_CHANGED: { label: 'Agent code changed', tone: 'yellow' },
-  AGENT_PAYOUT: { label: 'Agent paid', tone: 'green' },
-  AGENT_COMMISSION_REVERSED: { label: 'Commission reversed', tone: 'red' },
-  USER_AGENT_CHANGED: { label: 'User agent changed', tone: 'yellow' },
-  AGENT_PAYOUT_VOIDED: { label: 'Agent payout voided', tone: 'red' },
   DEPOSIT_REVERSED: { label: 'Deposit reversed', tone: 'red' },
-  REFERRAL_REVERSED: { label: 'Referral commission reversed', tone: 'red' },
   USER_UPDATED: { label: 'User details changed', tone: 'yellow' },
   USER_DELETED: { label: 'User deleted', tone: 'red' },
   USER_BANK_REMOVED: { label: 'Bank account removed', tone: 'red' },
   MODERATOR_PASSWORD_RESET: { label: 'Moderator password reset', tone: 'yellow' },
-  AGENT_CREATED: { label: 'Agent created', tone: 'blue' },
-  AGENT_DELETED: { label: 'Agent deleted', tone: 'red' },
-  AGENT_DISABLED: { label: 'Agent disabled', tone: 'red' },
-  AGENT_ENABLED: { label: 'Agent enabled', tone: 'green' },
-  AGENT_PASSWORD_RESET: { label: 'Agent password reset', tone: 'yellow' },
-  AGENT_WITHDRAWAL_REQUESTED: { label: 'Withdrawal requested', tone: 'blue' },
-  AGENT_WITHDRAWAL_CANCELLED: { label: 'Withdrawal cancelled', tone: 'yellow' },
-  AGENT_WITHDRAWAL_CLAIMED: { label: 'Withdrawal claimed', tone: 'blue' },
-  AGENT_WITHDRAWAL_RELEASED: { label: 'Withdrawal released', tone: 'yellow' },
-  AGENT_WITHDRAWAL_PAID: { label: 'Agent withdrawal paid', tone: 'green' },
-  AGENT_WITHDRAWAL_REJECTED: { label: 'Agent withdrawal rejected', tone: 'red' },
 };
 
-// Works on the server session and on the admin object in the shell. Admins can do everything; agents cannot perform administrative tasks.
+// Works on the server session and on the admin object in the shell. Only admins can do everything.
 export function adminCan(admin) {
   if (!admin) return false;
   return admin.role === 'admin';
@@ -126,8 +108,6 @@ export const RISKY_SETTINGS = [
   'rate', 'rateTiers',
   'withdrawMin', 'withdrawMax', 'withdrawFee', 'withdrawFeePercent',
   'trc20Address', 'erc20Address', 'trc20QrUrl', 'erc20QrUrl',
-  'referralLevel1', 'referralLevel2', 'referralLevel3', 'referralLevel4', 'referralLevel5',
-  'agentMaxCommission', 'agentHoldDays', 'agentWithdrawMin', 'agentWithdrawMax',
 ];
 
 // Names for settings history
@@ -138,10 +118,6 @@ export const SETTING_LABELS = {
   withdrawFee: 'Withdrawal fee (flat USDT)',
   withdrawFeePercent: 'Withdrawal fee (%)',
   trc20Address: 'TRC20 address', erc20Address: 'ERC20 address', trc20QrUrl: 'TRC20 QR code', erc20QrUrl: 'ERC20 QR code',
-  referralLevel1: 'Referral level 1', referralLevel2: 'Referral level 2', referralLevel3: 'Referral level 3',
-  referralLevel4: 'Referral level 4', referralLevel5: 'Referral level 5',
-  agentMaxCommission: 'Highest agent commission', agentHoldDays: 'Commission hold days',
-  agentWithdrawMin: 'Minimum agent withdrawal (USDT)', agentWithdrawMax: 'Maximum agent withdrawal (USDT)',
   wazirxAvg: 'WazirX average', wazirxMin: 'WazirX minimum', wazirxMax: 'WazirX maximum',
   binanceAvg: 'Binance average', binanceMin: 'Binance minimum', binanceMax: 'Binance maximum',
   supportUrl: 'Support link', apkUrl: 'APK link', businessUrl: 'Business link', appVersion: 'App version', tickers: 'Home page tickers',
@@ -172,9 +148,7 @@ export const LEDGER_KINDS = {
   WITHDRAWAL: { label: 'Withdrawal', icon: 'arrow-up' },
   WITHDRAWAL_RETURNED: { label: 'Withdrawal returned', icon: 'undo' },
   ADJUSTMENT: { label: 'Admin adjustment', icon: 'sliders-h' },
-  REFERRAL: { label: 'Referral commission', icon: 'gift' },
   DEPOSIT_REVERSED: { label: 'Deposit reversed', icon: 'undo' },
-  REFERRAL_REVERSED: { label: 'Referral commission reversed', icon: 'undo' },
 };
 
 // Bank reference numbers (IMPS/NEFT/RTGS UTR) are alphanumeric
