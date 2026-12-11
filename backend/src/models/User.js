@@ -4,7 +4,7 @@ const userSchema = new mongoose.Schema({
   phone: { type: String, required: true, unique: true },
   password: { type: String },
   referralCode: { type: String, required: true, unique: true },
-  referredBy: { type: String, index: true },
+  referredBy: { type: String },
   walletBalance: { type: mongoose.Types.Decimal128, default: '0.000000' },
   fullName: { type: String },
   status: { type: String, default: 'ACTIVE', enum: ['ACTIVE', 'SUSPENDED'] },
