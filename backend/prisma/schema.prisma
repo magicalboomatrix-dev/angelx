@@ -16,6 +16,12 @@ model User {
   walletBalance     Float           @default(0)
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
+  fullName          String?
+  status            String          @default("ACTIVE")
+  suspensionReason  String?
+  suspendedAt       DateTime?
+  suspendedBy       String?
+  tokensValidFrom   DateTime?
   bankCards         BankCard[]
   cryptoWallets     CryptoWallet[]
   deposits          Deposit[]
@@ -64,19 +70,33 @@ model Otp {
 }
 
 model Deposit {
-  id          Int       @id @default(autoincrement())
-  userId      Int
-  amount      Float
-  network     String    @default("TRC20")
-  txHash      String?
-  depositId   String?
-  status      String    @default("PENDING")
-  adminRemark String?
-  referenceId String    @unique
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  reviewedAt  DateTime?
-  user        User      @relation(fields: [userId], references: [id])
+  id            Int       @id @default(autoincrement())
+  userId        Int
+  amount        Float
+  network       String    @default("TRC20")
+  txHash        String?
+  depositId     String?
+  status        String    @default("PENDING")
+  adminRemark   String?
+  referenceId   String    @unique
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  reviewedAt    DateTime?
+  rate          Float?
+  address       String?
+  payoutRef     String?
+  claimedById   Int?
+  claimedByEmail String?
+  claimedAt     DateTime?
+  processedById Int?
+  processedByEmail String?
+  processedAt   DateTime?
+  history       Json?
+  rejectionReason String?
+  reversalReason String?
+  reversedAt    DateTime?
+  reversedByEmail String?
+  user          User      @relation(fields: [userId], references: [id])
 
   @@map("deposits")
 }
@@ -95,6 +115,18 @@ model Withdrawal {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   reviewedAt    DateTime?
+  rate          Float?
+  inrAmount     Float?
+  fee           Float?
+  payoutRef     String?
+  claimedById   Int?
+  claimedByEmail String?
+  claimedAt     DateTime?
+  processedById Int?
+  processedByEmail String?
+  processedAt   DateTime?
+  history       Json?
+  rejectionReason String?
   user          User      @relation(fields: [userId], references: [id])
 
   @@map("withdrawals")
@@ -116,6 +148,17 @@ model Sell {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   reviewedAt    DateTime?
+  rate          Float?
+  inrAmount     Float?
+  payoutRef     String?
+  claimedById   Int?
+  claimedByEmail String?
+  claimedAt     DateTime?
+  processedById Int?
+  processedByEmail String?
+  processedAt   DateTime?
+  history       Json?
+  rejectionReason String?
   paymentMethod String    @default("IMPS")
   user          User      @relation(fields: [userId], references: [id])
 
@@ -138,12 +181,12 @@ model BankCard {
 
 model CryptoWallet {
   id        Int      @id @default(autoincrement())
-  userId    Int
-  address   String
-  network   String   @default("TRC20")
-  currency  String   @default("USDT")
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id])
+  userId     Int
+  address    String
+  network    String   @default("TRC20")
+  currency   String   @default("USDT")
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id])
 
   @@map("crypto_wallets")
 }
@@ -191,10 +234,15 @@ model AdminAuditLog {
   id         Int      @id @default(autoincrement())
   adminId    Int
   adminEmail String
+  actorRole  String   @default("admin")
   action     String
-  entityType String
+  entityType String?
   entityId   Int?
+  targetType String?
+  targetId   String?
+  summary    String?
   details    String?
+  changes    Json?
   ipAddress  String?
   createdAt  DateTime @default(now())
 
