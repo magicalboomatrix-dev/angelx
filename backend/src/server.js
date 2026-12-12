@@ -32,7 +32,7 @@ app.use(cors({
 // Rate limiting
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 200,
+  max: 1000,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many requests, please try again later.' },
@@ -40,10 +40,14 @@ const limiter = rateLimit({
 });
 app.use(limiter);
 
-// Stricter rate limit for auth endpoints
+// Stricter rate limit for credential endpoints only: successful sign-ins and
+// GET polls (e.g. GET /me on every admin navigation) must not burn the budget,
+// otherwise a normal admin session locks itself out.
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 100,
+  skipSuccessfulRequests: true,
+  skip: (req) => req.method === 'GET',
   message: { error: 'Too many authentication attempts, please try again later.' },
   validate: { xForwardedForHeader: false },
 });
