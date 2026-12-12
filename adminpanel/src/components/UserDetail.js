@@ -123,7 +123,7 @@ export default function UserDetail({ user, reload }) {
   const afterChange = () => { reload(); setVersion((v) => v + 1); };
 
   const suspended = user.status === 'SUSPENDED';
-  const name = user.fullName || 'Unnamed user';
+  const name = user.fullName || (user.mobile ? `+91 ${user.mobile}` : user.email || 'Unknown user');
 
   return (
     <>

@@ -74,8 +74,8 @@ export default function TransactionsPage() {
     {
       key: 'user', label: 'User', render: (t) => (
         <div>
-          <div style={{ fontWeight: 500, color: '#e2e8f0' }}>{t.user?.fullName || 'Unnamed user'}</div>
-          <div className={styles.cellSub}>{userContact(t.user)}</div>
+          <div style={{ fontWeight: 500, color: '#e2e8f0' }}>{t.user?.fullName || userContact(t.user)}</div>
+          {t.user?.fullName && <div className={styles.cellSub}>{userContact(t.user)}</div>}
         </div>
       ),
     },

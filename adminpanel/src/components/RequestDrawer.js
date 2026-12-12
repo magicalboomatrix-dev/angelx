@@ -355,8 +355,8 @@ export default function RequestDrawer({ id, intent, onClose, onChanged }) {
           <Section title="User">
             <KV label="Name">
               {adminCan(admin, 'viewUsers') ? (
-                <Link href={`/users/${tx.userId}`} className={styles.link}>{data.user?.fullName || 'Unnamed user'}</Link>
-              ) : (data.user?.fullName || 'Unnamed user')}
+                <Link href={`/users/${tx.userId}`} className={styles.link}>{data.user?.fullName || (data.user?.mobile ? `+91 ${data.user.mobile}` : data.user?.email || 'Unknown user')}</Link>
+              ) : (data.user?.fullName || (data.user?.mobile ? `+91 ${data.user.mobile}` : data.user?.email || 'Unknown user'))}
             </KV>
             <KV label="Mobile" copy={data.user?.mobile}>{data.user?.mobile ? `+91 ${data.user.mobile}` : null}</KV>
             {data.user?.email && <KV label="Email">{data.user.email}</KV>}

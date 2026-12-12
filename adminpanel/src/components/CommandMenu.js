@@ -133,7 +133,7 @@ export default function CommandMenu({ navigate, admin, open, setOpen }) {
                     {users.map((u) => (
                       <Command.Item key={u._id} value={`user-${u._id}`} onSelect={() => go(`/users/${u._id}`)}>
                         <Icon name="user" style={{ width: 20 }} />
-                        <span className={styles.itemMain}>{u.fullName || "Unnamed user"}</span>
+                        <span className={styles.itemMain}>{u.fullName || (u.mobile ? `+91 ${u.mobile}` : u.email || 'Unknown user')}</span>
                         <span className={styles.itemSub}>{u.status === "SUSPENDED" ? "Suspended · " : ""}{u.mobile ? `+91 ${u.mobile}` : u.email}</span>
                       </Command.Item>
                     ))}

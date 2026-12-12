@@ -29,7 +29,7 @@ export default function UsersPage() {
           <div className={styles.avatar}>{(u.fullName || u.mobile || '#').charAt(0).toUpperCase()}</div>
           <div>
             <div style={{ fontWeight: 600, color: '#f1f5f9' }}>
-              {u.fullName || 'Unnamed user'}
+              {u.fullName || (u.mobile ? `+91 ${u.mobile}` : u.email || 'Unknown user')}
               {u.status === 'SUSPENDED' && <span className={`${styles.statBadge} ${styles.badgeRed}`} style={{ marginLeft: 8 }}>Suspended</span>}
             </div>
             <div className={`${styles.cellSub} ${styles.mono}`}>{shortId(u._id)}</div>

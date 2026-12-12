@@ -147,10 +147,10 @@ export default function RequestQueue({ queue, type: legacyType }) {
       key: 'user', label: 'User', render: (r) => (
         <div>
           <div style={{ fontWeight: 600, color: '#f1f5f9' }}>
-            {r.user?.fullName || 'Unnamed user'}
+            {r.user?.fullName || userContact(r.user)}
             {r.user?.status === 'SUSPENDED' && <span className={`${styles.statBadge} ${styles.badgeRed}`} style={{ marginLeft: 6 }}>Suspended</span>}
           </div>
-          <div className={styles.cellSub}>{userContact(r.user)}</div>
+          {r.user?.fullName && <div className={styles.cellSub}>{userContact(r.user)}</div>}
         </div>
       ),
     },
