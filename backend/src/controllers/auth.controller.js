@@ -77,6 +77,14 @@ exports.sendOtp = async (req, res) => {
     if (!phone || !/^[6-9]\d{9}$/.test(phone)) {
       return res.status(400).json({ error: 'Please enter a valid 10-digit mobile number' });
     }
+    const latestOtp = await Otp.findOne({ phone }).sort({ createdAt: -1 }).lean();
+    if (latestOtp && Date.now() - new Date(latestOtp.createdAt).getTime() < 30 * 1000) {
+      return res.status(429).json({ error: 'Please wait 30 seconds before requesting a new code' });
+    }
+    const recentOtpCount = await Otp.countDocuments({ phone, createdAt: { $gt: new Date(Date.now() - 10 * 60 * 1000) } });
+    if (recentOtpCount >= 5) {
+      return res.status(429).json({ error: 'Too many OTP requests for this number. Please try again in a few minutes.' });
+    }
     const otpCode = generateOtp();
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
     let user = await User.findOne({ phone });
