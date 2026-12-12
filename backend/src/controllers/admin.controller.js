@@ -421,12 +421,262 @@ exports.updateSettings = async (req, res) => {
   } catch (err) { return res.status(500).json({ error: 'Failed to update settings' }); }
 };
 // Analytics - Dashboard KPIs, charts, attention items
+const STEP = { hour: HOUR, day: DAY, week: 7 * DAY };
+const PRESET_DAYS = { today: 1, '7d': 7, '30d': 30, '90d': 90 };
+const round6 = (value) => Math.round(Number(value || 0) * 1e6) / 1e6;
+
+function istDay(date) { return new Date(date.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10); }
+function istMidnight(ymd) { return new Date(`${ymd}T00:00:00.000+05:30`); }
+function parseDay(ymd) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd || '')) return null;
+  const date = istMidnight(ymd);
+  return !Number.isNaN(date.getTime()) && istDay(date) === ymd ? date : null;
+}
+function resolveRange(query, now) {
+  const range = String(query.range || '7d');
+  let from;
+  let to = now;
+  let days;
+  if (range === 'custom') {
+    from = parseDay(query.from);
+    const lastDay = parseDay(query.to);
+    if (!from || !lastDay) return { error: 'Choose a start and an end date' };
+    const end = lastDay.getTime() + DAY;
+    if (from > now) return { error: 'The start date is in the future' };
+    if (end <= from.getTime()) return { error: 'The end date is before the start date' };
+    days = Math.round((end - from.getTime()) / DAY);
+    if (days > 366) return { error: 'Choose a range of a year or less' };
+    to = new Date(Math.min(now.getTime(), end - 1));
+  } else {
+    days = PRESET_DAYS[range];
+    if (!days) return { error: 'Unknown range' };
+    from = new Date(istMidnight(istDay(now)).getTime() - (days - 1) * DAY);
+  }
+  const shift = days * DAY;
+  return {
+    range,
+    from,
+    to,
+    prevFrom: new Date(from.getTime() - shift),
+    prevTo: new Date(to.getTime() - shift),
+    bucket: to - from <= 2 * DAY ? 'hour' : to - from <= 31 * DAY ? 'day' : 'week',
+  };
+}
+function bucketList(from, to, bucket) {
+  const list = [];
+  for (let start = from.getTime(); start <= to.getTime(); start += STEP[bucket]) {
+    const iso = new Date(start + IST_OFFSET_MS).toISOString();
+    list.push({ start, key: bucket === 'hour' ? `${iso.slice(0, 10)} ${iso.slice(11, 13)}:00` : iso.slice(0, 10) });
+  }
+  return list;
+}
+function doneAt(row) { return row.processedAt || row.reviewedAt || row.updatedAt || row.createdAt; }
+function inrOf(row, fallbackRate) {
+  if (row.inrAmount != null) return fromDecimal128(row.inrAmount);
+  const rate = row.rate != null ? fromDecimal128(row.rate) : Number(fallbackRate || 0);
+  return fromDecimal128(row.amount) * rate;
+}
+// Rows decided since `since`, whichever timestamp recorded the decision
+function completedSince(since) {
+  return {
+    status: { $in: ['APPROVED', 'REJECTED'] },
+    $or: [{ processedAt: { $gte: since } }, { reviewedAt: { $gte: since } }, { updatedAt: { $gte: since } }, { createdAt: { $gte: since } }],
+  };
+}
+
 exports.getAnalytics = async (req, res) => {
+  const now = new Date();
+  const range = resolveRange(req.query, now);
+  if (range.error) return res.status(400).json({ error: range.error });
+  const { from, to, prevFrom, prevTo, bucket } = range;
+
   try {
-    const stats = await getStats();
-    const chartData = await getChartData(req.query.days || 7);
-    return res.json({ stats, chartData });
-  } catch (err) { return res.status(500).json({ error: 'Failed to fetch analytics' }); }
+    const [rateSetting, deposits, sells, withdrawals, users, openDeposits, openSells, openWithdrawals, referrals, walletTotals, holders] = await Promise.all([
+      SystemSetting.findOne({ key: 'usdt_rate' }).lean(),
+      Deposit.find(completedSince(prevFrom)).lean(),
+      Sell.find(completedSince(prevFrom)).lean(),
+      Withdrawal.find(completedSince(prevFrom)).lean(),
+      User.find({ createdAt: { $gte: prevFrom } }).select('_id fullName phone email createdAt').lean(),
+      Deposit.find({ status: 'PENDING' }).select('amount createdAt').lean(),
+      Sell.find({ status: { $in: ['PENDING', 'PROCESSING'] } }).select('amount inrAmount rate status createdAt').lean(),
+      Withdrawal.find({ status: { $in: ['PENDING', 'PROCESSING'] } }).select('amount status createdAt').lean(),
+      Referral.find({ createdAt: { $gte: prevFrom } }).select('rewardAmount createdAt').lean(),
+      User.aggregate([{ $group: { _id: null, total: { $sum: '$walletBalance' } } }]),
+      User.countDocuments({ walletBalance: { $gt: toDecimal128(0) } }),
+    ]);
+    const fallbackRate = parseFloat(rateSetting?.value || '102') || 102;
+
+    const completed = [
+      ...deposits.map((row) => ({ row, queue: 'DEPOSIT' })),
+      ...sells.map((row) => ({ row, queue: 'SELL' })),
+      ...withdrawals.map((row) => ({ row, queue: 'WITHDRAW' })),
+    ].filter(({ row }) => {
+      const at = doneAt(row);
+      return at >= prevFrom && at <= to;
+    });
+
+    const totals = new Map();
+    for (const { row, queue } of completed) {
+      const at = doneAt(row);
+      const period = at >= from ? 'cur' : 'prev';
+      const key = `${period}|${queue}|${coinStatus(row.status)}`;
+      const current = totals.get(key) || { count: 0, amount: 0, inr: 0 };
+      current.count += 1;
+      current.amount += fromDecimal128(row.amount);
+      current.inr += queue === 'SELL' ? inrOf(row, fallbackRate) : 0;
+      totals.set(key, current);
+    }
+    const totalOf = (period, queue, status, field = 'amount') => totals.get(`${period}|${queue}|${status}`)?.[field] || 0;
+    const both = (fn) => ({ cur: fn('cur'), prev: fn('prev') });
+
+    const depositsCur = both((period) => totalOf(period, 'DEPOSIT', 'SUCCESS'));
+    const sellsCur = both((period) => totalOf(period, 'SELL', 'SUCCESS'));
+    const cryptoCur = both((period) => totalOf(period, 'WITHDRAW', 'SUCCESS'));
+    const withdrawalsCur = { cur: sellsCur.cur + cryptoCur.cur, prev: sellsCur.prev + cryptoCur.prev };
+    const rejections = both((period) => (
+      totalOf(period, 'DEPOSIT', 'FAILED', 'count')
+      + totalOf(period, 'SELL', 'FAILED', 'count')
+      + totalOf(period, 'WITHDRAW', 'FAILED', 'count')
+    ));
+
+    const userCounts = { cur: 0, prev: 0 };
+    for (const user of users) {
+      if (user.createdAt >= from && user.createdAt <= to) userCounts.cur += 1;
+      else if (user.createdAt >= prevFrom && user.createdAt <= prevTo) userCounts.prev += 1;
+    }
+
+    const commissionOf = (period) => {
+      const [start, end] = period === 'cur' ? [from, to] : [prevFrom, prevTo];
+      return round6(referrals.filter((r) => r.createdAt >= start && r.createdAt <= end)
+        .reduce((sum, r) => sum + fromDecimal128(r.rewardAmount), 0));
+    };
+
+    const pendingInr = openSells.reduce((sum, row) => sum + inrOf(row, fallbackRate), 0);
+    const pendingDepositUsdt = openDeposits.reduce((sum, row) => sum + fromDecimal128(row.amount), 0);
+
+    const kpis = {
+      depositVolume: depositsCur,
+      withdrawalVolume: withdrawalsCur,
+      sellVolume: sellsCur,
+      cryptoWithdrawalVolume: cryptoCur,
+      inrPaid: both((period) => totalOf(period, 'SELL', 'SUCCESS', 'inr')),
+      netFlow: { cur: depositsCur.cur - withdrawalsCur.cur, prev: depositsCur.prev - withdrawalsCur.prev },
+      newUsers: userCounts,
+      commissions: { cur: commissionOf('cur'), prev: commissionOf('prev') },
+      agentCommissions: { cur: 0, prev: 0 },
+      rejections,
+    };
+
+    const snapshot = {
+      pendingInr: round6(pendingInr),
+      openSells: openSells.length,
+      openWithdrawals: openWithdrawals.length,
+      pendingDeposits: openDeposits.length,
+      pendingDepositUsdt: round6(pendingDepositUsdt),
+      userBalances: round6(fromDecimal128(walletTotals[0]?.total)),
+      agentOwed: 0,
+      balanceHolders: holders,
+    };
+
+    const outcomes = {
+      DEPOSIT: { completed: totalOf('cur', 'DEPOSIT', 'SUCCESS', 'count'), rejected: totalOf('cur', 'DEPOSIT', 'FAILED', 'count'), open: snapshot.pendingDeposits },
+      SELL: { completed: totalOf('cur', 'SELL', 'SUCCESS', 'count'), rejected: totalOf('cur', 'SELL', 'FAILED', 'count'), open: snapshot.openSells },
+      WITHDRAW: { completed: totalOf('cur', 'WITHDRAW', 'SUCCESS', 'count'), rejected: totalOf('cur', 'WITHDRAW', 'FAILED', 'count'), open: snapshot.openWithdrawals },
+    };
+
+    const startTime = from.getTime();
+    const stepMs = STEP[bucket];
+    const series = bucketList(from, to, bucket).map(({ start, key }) => ({
+      key,
+      ...(bucket === 'week' && { end: istDay(new Date(Math.min(start + STEP.week - 1, to.getTime()))) }),
+      deposits: 0,
+      withdrawals: 0,
+      signups: 0,
+    }));
+    for (const { row, queue } of completed) {
+      if (coinStatus(row.status) !== 'SUCCESS') continue;
+      const index = Math.floor((doneAt(row) - startTime) / stepMs);
+      if (!series[index]) continue;
+      if (queue === 'DEPOSIT') series[index].deposits += fromDecimal128(row.amount);
+      else series[index].withdrawals += fromDecimal128(row.amount);
+    }
+    for (const user of users) {
+      if (user.createdAt < from || user.createdAt > to) continue;
+      const index = Math.floor((user.createdAt - startTime) / stepMs);
+      if (series[index]) series[index].signups += 1;
+    }
+    series.forEach((point) => {
+      point.deposits = round6(point.deposits);
+      point.withdrawals = round6(point.withdrawals);
+    });
+
+    const byUser = new Map();
+    for (const { row, queue } of completed) {
+      if (coinStatus(row.status) !== 'SUCCESS' || doneAt(row) < from) continue;
+      const userId = String(row.userId);
+      const entry = byUser.get(userId) || { userId, deposits: 0, withdrawals: 0, sells: 0 };
+      if (queue === 'DEPOSIT') entry.deposits += fromDecimal128(row.amount);
+      else if (queue === 'SELL') entry.sells += fromDecimal128(row.amount);
+      else entry.withdrawals += fromDecimal128(row.amount);
+      byUser.set(userId, entry);
+    }
+    const topRows = [...byUser.values()]
+      .map((entry) => ({ ...entry, volume: entry.deposits + entry.withdrawals + entry.sells }))
+      .sort((left, right) => right.volume - left.volume || String(left.userId).localeCompare(String(right.userId)))
+      .slice(0, 5);
+    const topIds = topRows.map((row) => row.userId);
+    const topUsers = topIds.length
+      ? await User.find({ _id: { $in: topIds } }).select('_id fullName phone email').lean()
+      : [];
+    const topMap = new Map(topUsers.map((user) => [String(user._id), user]));
+    const top = topRows.map((row) => ({
+      _id: String(row.userId),
+      deposits: round6(row.deposits),
+      withdrawals: round6(row.withdrawals),
+      sells: round6(row.sells),
+      volume: round6(row.volume),
+      user: topMap.has(String(row.userId))
+        ? { fullName: topMap.get(String(row.userId)).fullName, mobile: topMap.get(String(row.userId)).phone, email: topMap.get(String(row.userId)).email }
+        : null,
+    }));
+
+    const staleBefore = new Date(now.getTime() - HOUR);
+    const staleDeposits = openDeposits.filter((row) => row.createdAt < staleBefore).length;
+    const staleSellsPending = openSells.filter((row) => row.status === 'PENDING' && row.createdAt < staleBefore).length;
+    const staleSellsProcessing = openSells.filter((row) => row.status === 'PROCESSING' && row.createdAt < staleBefore).length;
+    const staleWithdrawalsPending = openWithdrawals.filter((row) => row.status === 'PENDING' && row.createdAt < staleBefore).length;
+    const staleWithdrawalsProcessing = openWithdrawals.filter((row) => row.status === 'PROCESSING' && row.createdAt < staleBefore).length;
+    const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+    const attention = [];
+    if (staleSellsProcessing) attention.push({ level: 'critical', text: `${plural(staleSellsProcessing, 'sell')} claimed over an hour ago but not finished`, href: '/sells?status=PROCESSING' });
+    if (staleWithdrawalsProcessing) attention.push({ level: 'critical', text: `${plural(staleWithdrawalsProcessing, 'withdrawal')} claimed over an hour ago but not finished`, href: '/withdrawals?status=PROCESSING' });
+    if (staleSellsPending) attention.push({ level: 'warning', text: `${plural(staleSellsPending, 'sell')} waiting over an hour`, href: '/sells' });
+    if (staleWithdrawalsPending) attention.push({ level: 'warning', text: `${plural(staleWithdrawalsPending, 'withdrawal')} waiting over an hour`, href: '/withdrawals' });
+    if (staleDeposits) attention.push({ level: 'warning', text: `${plural(staleDeposits, 'deposit')} waiting over an hour`, href: '/deposits' });
+    if (rejections.cur >= 3 && rejections.cur >= 2 * Math.max(rejections.prev, 1)) {
+      attention.push({ level: 'warning', text: `Rejections are up: ${rejections.cur} vs ${rejections.prev} in the previous period`, href: '/transactions?status=FAILED' });
+    }
+
+    const openAll = [
+      ...openDeposits.map((row) => ({ type: 'DEPOSIT', amount: fromDecimal128(row.amount), createdAt: row.createdAt })),
+      ...openSells.map((row) => ({ type: 'SELL', amount: fromDecimal128(row.amount), createdAt: row.createdAt })),
+      ...openWithdrawals.map((row) => ({ type: 'WITHDRAW', amount: fromDecimal128(row.amount), createdAt: row.createdAt })),
+    ].sort((left, right) => left.createdAt - right.createdAt);
+
+    return res.json({
+      range: { range: range.range, from, to, prevFrom, prevTo, bucket },
+      kpis,
+      snapshot,
+      outcomes,
+      series,
+      topUsers: top,
+      attention,
+      oldestPending: openAll[0] || null,
+    });
+  } catch (err) {
+    console.error('Analytics error:', err);
+    return res.status(500).json({ error: 'Failed to fetch analytics' });
+  }
 };
 
 // Queue Summary - counts for dashboard notifications
