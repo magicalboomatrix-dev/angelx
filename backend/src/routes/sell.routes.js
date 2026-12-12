@@ -3,7 +3,7 @@ const router = express.Router();
 const { authMiddleware } = require('../middleware/auth');
 const sellController = require('../controllers/sell.controller');
 
-// Mounted at /api/user (canonical) and /api (legacy alias).
+// Mounted at /api/user.
 // POST /api/user/selling-request
 router.post('/selling-request', authMiddleware, sellController.createSellRequest);
 

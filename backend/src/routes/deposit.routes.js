@@ -3,7 +3,7 @@ const router = express.Router();
 const { authMiddleware } = require('../middleware/auth');
 const depositController = require('../controllers/deposit.controller');
 
-// Mounted at /api/user (canonical) and /api (legacy alias).
+// Mounted at /api/user.
 // POST /api/user/deposit — user submits deposit
 router.post('/deposit', authMiddleware, depositController.createDeposit);
 

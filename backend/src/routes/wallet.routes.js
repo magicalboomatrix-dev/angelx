@@ -5,14 +5,14 @@ const walletController = require('../controllers/wallet.controller');
 const walletRouter = express.Router();
 const cryptoWalletsRouter = express.Router();
 
-// GET /api/wallet
+// GET /api/user/wallet
 walletRouter.get('/', authMiddleware, walletController.getWallet);
 
-// GET /api/crypto-wallets
+// GET /api/user/crypto-wallets
 cryptoWalletsRouter.get('/', authMiddleware, walletController.getCryptoWallets);
-// POST /api/crypto-wallets
+// POST /api/user/crypto-wallets
 cryptoWalletsRouter.post('/', authMiddleware, walletController.addCryptoWallet);
-// DELETE /api/crypto-wallets/:id
+// DELETE /api/user/crypto-wallets/:id
 cryptoWalletsRouter.delete('/:id', authMiddleware, walletController.deleteCryptoWallet);
 
 module.exports = { walletRouter, cryptoWalletsRouter };

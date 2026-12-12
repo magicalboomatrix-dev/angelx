@@ -8,9 +8,6 @@ const { connectDB } = require('./config/database');
 
 const authRoutes = require('./routes/auth.routes');
 const adminAuthRoutes = require('./routes/adminAuth.routes');
-const { authMiddleware } = require('./middleware/auth');
-const depositController = require('./controllers/deposit.controller');
-const sellController = require('./controllers/sell.controller');
 const { walletRouter, cryptoWalletsRouter } = require('./routes/wallet.routes');
 const bankRoutes = require('./routes/bank.routes');
 const depositRoutes = require('./routes/deposit.routes');
@@ -60,34 +57,19 @@ app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 // Routes
-// User-facing routes: canonical prefix /api/user/*. The legacy /api/* mounts
-// are kept as aliases so already-installed user PWAs/cached JS keep working.
+// User-facing routes: /api/user/*
 app.use('/api/user/auth', authLimiter, authRoutes);
-app.use('/api/auth', authLimiter, authRoutes); // legacy alias
 app.use('/api/user/wallet', walletRouter);
-app.use('/api/wallet', walletRouter); // legacy alias
 app.use('/api/user/crypto-wallets', cryptoWalletsRouter);
-app.use('/api/crypto-wallets', cryptoWalletsRouter); // legacy alias
 app.use('/api/user/bank-card', bankRoutes);
-app.use('/api/bank-card', bankRoutes); // legacy alias
 app.use('/api/user/select-bank', require('./routes/selectbank.routes'));
-app.use('/api/select-bank', require('./routes/selectbank.routes')); // legacy alias
 app.use('/api/user', depositRoutes);
-app.use('/api', depositRoutes); // legacy alias
 app.use('/api/user', sellRoutes);
-app.use('/api', sellRoutes); // legacy alias
 app.use('/api/user', withdrawRoutes);
-app.use('/api', withdrawRoutes); // legacy alias
 app.use('/api/user', historyRoutes);
-app.use('/api', historyRoutes); // legacy alias
 app.use('/api/user', settingsRoutes);
-app.use('/api', settingsRoutes); // legacy alias
-// Legacy aliases for user endpoints that used to live under /api/admin/*
-app.post('/api/admin/deposit', authMiddleware, depositController.createDeposit);
-app.post('/api/admin/selling-request', authMiddleware, sellController.createSellRequest);
-// Admin routes: canonical prefix /api/admin/*
+// Admin routes: /api/admin/*
 app.use('/api/admin/auth', authLimiter, adminAuthRoutes);
-app.use('/api/auth/admin', adminAuthRoutes); // legacy alias
 app.use('/api/admin', adminRoutes);
 
 // Health check
