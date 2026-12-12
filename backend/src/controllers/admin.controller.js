@@ -925,13 +925,13 @@ exports.getTransactions = async (req, res) => {
     const types = (req.query.type || '').split(',').map(v => v.trim().toUpperCase()).filter(Boolean);
     const wantedStatuses = (req.query.status || '').split(',').map(v => v.trim().toUpperCase()).filter(Boolean);
     const channel = (req.query.channel || '').toUpperCase();
-    const wantsDeposit = !channel && (!types.length || types.includes('DEPOSIT'));
-    const wantsSell = channel !== 'CRYPTO' && (!types.length || types.includes('SELL'));
-    const wantsWithdraw = channel !== 'BANK' && (!types.length || types.includes('WITHDRAW') || types.includes('WITHDRAWAL'));
-
-    const queryDeposits = wantsDeposit;
-    const querySells = wantsSell;
-    const queryWithdrawals = wantsWithdraw;
+    // The queues send type=SELL for both sells and withdrawals; channel separates them.
+    // A SELL type therefore also covers the withdrawals collection (unless BANK).
+    const wantsSellType = types.includes('SELL');
+    const wantsWithdrawType = types.includes('WITHDRAW') || types.includes('WITHDRAWAL');
+    const queryDeposits = !channel && (!types.length || types.includes('DEPOSIT'));
+    const querySells = channel !== 'CRYPTO' && (!types.length || wantsSellType);
+    const queryWithdrawals = channel !== 'BANK' && (!types.length || wantsSellType || wantsWithdrawType);
 
     const baseFilter = {};
     if (params.dateRange) baseFilter.createdAt = params.dateRange;
@@ -955,18 +955,23 @@ exports.getTransactions = async (req, res) => {
       }
     }
 
+    const sellFilter = { ...baseFilter };
+    if (channel === 'BANK') sellFilter.network = { $in: [null, '', 'BANK'] };
+    if (channel === 'CRYPTO') sellFilter.network = { $nin: [null, '', 'BANK'] };
+
     const [deposits, sells, withdrawals] = await Promise.all([
       queryDeposits ? Deposit.find(baseFilter).sort({ createdAt: -1 }).populate('userId', 'fullName phone email').lean() : [],
-      querySells ? Sell.find(baseFilter).sort({ createdAt: -1 }).populate('userId', 'fullName phone email').lean() : [],
+      querySells ? Sell.find(sellFilter).sort({ createdAt: -1 }).populate('userId', 'fullName phone email').lean() : [],
       queryWithdrawals ? Withdrawal.find(baseFilter).sort({ createdAt: -1 }).populate('userId', 'fullName phone email').lean() : []
     ]);
 
     let rows = [...deposits.map(mapDeposit), ...sells.map(mapSell), ...withdrawals.map(mapWithdrawal)];
-    if (wantedStatuses.length) rows = rows.filter(r => wantedStatuses.includes(r.status));
-    if (req.query.userId) rows = rows.filter(r => String(r.userId) === String(req.query.userId));
 
     const statusCounts = {};
     rows.forEach(r => { if (r.type !== 'ADMIN_CREDIT' && r.type !== 'ADMIN_DEBIT') statusCounts[r.status] = (statusCounts[r.status] || 0) + 1; });
+
+    if (wantedStatuses.length) rows = rows.filter(r => wantedStatuses.includes(r.status));
+    if (req.query.userId) rows = rows.filter(r => String(r.userId) === String(req.query.userId));
 
     rows.sort((a, b) => {
       const dir = params.sortDesc ? -1 : 1;
