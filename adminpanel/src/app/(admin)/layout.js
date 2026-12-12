@@ -1,18 +1,18 @@
 'use client';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import Icon from '../components/Icon';
+import Icon from '@/components/Icon';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import styles from '../admin.module.css';
-import { AdminContext } from '../components/AdminContext';
-import CommandMenu from '../components/CommandMenu';
-import { ConfirmDialogProvider } from '../components/ConfirmDialog';
-import NotificationBell, { loadNotifyPrefs, playChime } from '../components/NotificationBell';
+import { AdminContext } from '@/components/AdminContext';
+import CommandMenu from '@/components/CommandMenu';
+import { ConfirmDialogProvider } from '@/components/ConfirmDialog';
+import NotificationBell, { loadNotifyPrefs, playChime } from '@/components/NotificationBell';
 import { useToast } from '@/components/ToastProvider';
-import { fmtUsdt, timeAgo } from '../components/format';
-import { EmptyState } from '../components/States';
+import { fmtUsdt, timeAgo } from '@/components/format';
+import { EmptyState } from '@/components/States';
 import { adminCan } from '@/lib/adminConstants';
-import { SETTINGS_SECTIONS, settingsSection } from '../components/settingsSections';
+import { SETTINGS_SECTIONS, settingsSection } from '@/components/settingsSections';
 import { getJson } from '@/lib/apiMessages';
 
 const POLL_MS = 30 * 1000;

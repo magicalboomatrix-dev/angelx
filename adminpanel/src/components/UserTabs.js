@@ -10,7 +10,7 @@ import RequestDrawer, { StatusBadge } from './RequestDrawer';
 import CopyButton from './CopyButton';
 import Modal from './Modal';
 import { AuditBadge, AuditChanges } from './AuditBits';
-import { useToast } from '@/app/components/ToastProvider';
+import { useToast } from '@/components/ToastProvider';
 import { ADJUSTMENT_REASONS, LEDGER_KINDS } from '@/lib/adminConstants';
 import { EmptyState, SkeletonLines, LoadError } from './States';
 import { fmtUsdt, fmtInr, payoutText, fmtDateTime, timeAgo, shortHash } from './format';

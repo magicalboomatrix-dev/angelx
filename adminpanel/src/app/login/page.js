@@ -1,8 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
-import Icon from '../components/Icon';
+import Icon from '@/components/Icon';
 import { useRouter } from "next/navigation";
-import { AdminLoginSkeleton } from "@/app/components/Skeletons";
 import { postJson } from "@/lib/apiMessages";
 
 export default function AdminLoginPage() {

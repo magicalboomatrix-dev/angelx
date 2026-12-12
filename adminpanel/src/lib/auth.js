@@ -1,12 +1,5 @@
 'use client';
 
-export function clearAdminSession() {
-  if (typeof window !== 'undefined') {
-    localStorage.removeItem('admin_token');
-    localStorage.removeItem('admin_user');
-  }
-}
-
 export async function ensureAdminSession({ forceRefresh = false } = {}) {
   if (typeof window === 'undefined') {
     return null;

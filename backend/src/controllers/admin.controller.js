@@ -105,6 +105,9 @@ function parseListParams(q, { sortable = ['createdAt'], defaultSort = '-createdA
   const dateRange = parseDateRange(q);
   return { sortKey, sortDesc, page, pageSize, skip, dateRange, csv: q.format === 'csv' };
 }
+function escapedRegex(q) {
+  return new RegExp(String(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+}
 function toCsv(rows, columns) {
   const header = columns.map(c => c.label).join(',');
   const rowsCsv = rows.map(row => columns.map(c => {
@@ -165,15 +168,6 @@ exports.getStats = async (req, res) => {
     ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 5);
     return res.json({ ...stats, recentActivity });
   } catch (err) { console.error('Get stats error:', err); return res.status(500).json({ error: 'Failed to fetch stats' }); }
-};
-
-exports.getChartData = async (req, res) => {
-  try {
-    const days = parseInt(req.query.days) || 30;
-    const startDate = new Date(); startDate.setDate(startDate.getDate() - days);
-    // Simplified - would need proper aggregation for full chart data
-    return res.json({ labels: [], deposits: [], withdrawals: [], sells: [], users: [] });
-  } catch (err) { console.error('Get chart data error:', err); return res.status(500).json({ error: 'Failed to fetch chart data' }); }
 };
 
 exports.getUsers = async (req, res) => {
@@ -413,139 +407,6 @@ exports.deleteUser = async (req, res) => {
     await logAdminAction(req, 'USER_DELETED', 'user', id, `Deleted user ${currentUser.fullName || 'user'} ${currentUser.phone ? `+91 ${currentUser.phone}` : currentUser.email || id} — balance ${balanceAtDeletion} USDT`);
     return res.json({ success: true, deleted: { user: true }, kept: { referralsEarnedByOthers: 0, ledgerEntriesOfOthers: 0, agentCommissions: 0 }, balanceAtDeletion });
   } catch (err) { console.error('Delete user error:', err); return res.status(500).json({ error: 'Failed to delete user' }); }
-};
-
-exports.getDeposits = async (req, res) => {
-  try {
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 20;
-    const skip = (page - 1) * limit;
-    const filter = {};
-    if (req.query.status) filter.status = req.query.status;
-    if (req.query.search) filter.$or = [
-      { referenceId: { $regex: req.query.search, $options: 'i' } },
-      { txHash: { $regex: req.query.search, $options: 'i' } }
-    ];
-    const [deposits, total] = await Promise.all([
-      Deposit.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
-      Deposit.countDocuments(filter)
-    ]);
-    return res.json({ deposits, total, page, limit });
-  } catch (err) { return res.status(500).json({ error: 'Failed to fetch deposits' }); }
-};
-
-exports.getDepositById = async (req, res) => {
-  try {
-    const deposit = await Deposit.findById(req.params.id).lean();
-    if (!deposit) return res.status(404).json({ error: 'Deposit not found' });
-    return res.json({ deposit });
-  } catch (err) { return res.status(500).json({ error: 'Failed to fetch deposit' }); }
-};
-
-exports.approveDeposit = async (req, res) => {
-  try {
-    const deposit = await Deposit.findByIdAndUpdate(req.params.id, { status: 'APPROVED', reviewedAt: new Date() }, { new: true });
-    if (!deposit) return res.status(404).json({ error: 'Deposit not found' });
-    await logAdminAction(req, 'DEPOSIT_APPROVED', 'deposit', deposit._id, 'Deposit approved');
-    return res.json({ success: true, deposit });
-  } catch (err) { return res.status(500).json({ error: 'Failed to approve deposit' }); }
-};
-
-exports.rejectDeposit = async (req, res) => {
-  try {
-    const deposit = await Deposit.findByIdAndUpdate(req.params.id, { status: 'REJECTED', reviewedAt: new Date(), adminRemark: req.body.remark }, { new: true });
-    if (!deposit) return res.status(404).json({ error: 'Deposit not found' });
-    await logAdminAction(req, 'DEPOSIT_REJECTED', 'deposit', deposit._id, 'Deposit rejected');
-    return res.json({ success: true, deposit });
-  } catch (err) { return res.status(500).json({ error: 'Failed to reject deposit' }); }
-};
-
-exports.getSells = async (req, res) => {
-  try {
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 20;
-    const skip = (page - 1) * limit;
-    const filter = {};
-    if (req.query.status) filter.status = req.query.status;
-    if (req.query.search) filter.$or = [{ referenceId: { $regex: req.query.search, $options: 'i' } }, { accountNo: { $regex: req.query.search, $options: 'i' } }];
-    const [sells, total] = await Promise.all([Sell.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(), Sell.countDocuments(filter)]);
-    return res.json({ sells, total, page, limit });
-  } catch (err) { return res.status(500).json({ error: 'Failed to fetch sells' }); }
-};
-
-exports.getSellById = async (req, res) => {
-  try {
-    const sell = await Sell.findById(req.params.id).lean();
-    if (!sell) return res.status(404).json({ error: 'Sell not found' });
-    return res.json({ sell });
-  } catch (err) { return res.status(500).json({ error: 'Failed to fetch sell' }); }
-};
-
-exports.approveSell = async (req, res) => {
-  try {
-    const sell = await Sell.findByIdAndUpdate(req.params.id, { status: 'APPROVED', reviewedAt: new Date() }, { new: true });
-    if (!sell) return res.status(404).json({ error: 'Sell not found' });
-    await logAdminAction(req, 'SELL_APPROVED', 'sell', sell._id, 'Sell approved');
-    return res.json({ success: true, sell });
-  } catch (err) { return res.status(500).json({ error: 'Failed to approve sell' }); }
-};
-
-exports.rejectSell = async (req, res) => {
-  try {
-    const sell = await Sell.findByIdAndUpdate(req.params.id, { status: 'REJECTED', reviewedAt: new Date(), adminRemark: req.body.remark }, { new: true });
-    if (!sell) return res.status(404).json({ error: 'Sell not found' });
-    await logAdminAction(req, 'SELL_REJECTED', 'sell', sell._id, 'Sell rejected');
-    return res.json({ success: true, sell });
-  } catch (err) { return res.status(500).json({ error: 'Failed to reject sell' }); }
-};
-
-exports.getWithdrawals = async (req, res) => {
-  try {
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 20;
-    const skip = (page - 1) * limit;
-    const filter = {};
-    if (req.query.status) filter.status = req.query.status;
-    if (req.query.search) filter.$or = [{ referenceId: { $regex: req.query.search, $options: 'i' } }, { walletAddress: { $regex: req.query.search, $options: 'i' } }];
-    const [withdrawals, total] = await Promise.all([Withdrawal.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(), Withdrawal.countDocuments(filter)]);
-    return res.json({ withdrawals, total, page, limit });
-  } catch (err) { return res.status(500).json({ error: 'Failed to fetch withdrawals' }); }
-};
-
-exports.getWithdrawalById = async (req, res) => {
-  try {
-    const withdrawal = await Withdrawal.findById(req.params.id).lean();
-    if (!withdrawal) return res.status(404).json({ error: 'Withdrawal not found' });
-    return res.json({ withdrawal });
-  } catch (err) { return res.status(500).json({ error: 'Failed to fetch withdrawal' }); }
-};
-
-exports.approveWithdrawal = async (req, res) => {
-  try {
-    const withdrawal = await Withdrawal.findByIdAndUpdate(req.params.id, { status: 'APPROVED', reviewedAt: new Date() }, { new: true });
-    if (!withdrawal) return res.status(404).json({ error: 'Withdrawal not found' });
-    await logAdminAction(req, 'WITHDRAWAL_APPROVED', 'withdrawal', withdrawal._id, 'Withdrawal approved');
-    return res.json({ success: true, withdrawal });
-  } catch (err) { return res.status(500).json({ error: 'Failed to approve withdrawal' }); }
-};
-
-exports.rejectWithdrawal = async (req, res) => {
-  try {
-    const withdrawal = await Withdrawal.findByIdAndUpdate(req.params.id, { status: 'REJECTED', reviewedAt: new Date(), adminRemark: req.body.remark }, { new: true });
-    if (!withdrawal) return res.status(404).json({ error: 'Withdrawal not found' });
-    await logAdminAction(req, 'WITHDRAWAL_REJECTED', 'withdrawal', withdrawal._id, 'Withdrawal rejected');
-    return res.json({ success: true, withdrawal });
-  } catch (err) { return res.status(500).json({ error: 'Failed to reject withdrawal' }); }
-};
-
-exports.getReferrals = async (req, res) => {
-  try {
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 20;
-    const skip = (page - 1) * limit;
-    const [referrals, total] = await Promise.all([Referral.find().sort({ createdAt: -1 }).skip(skip).limit(limit).populate('referrerId referredUserId', 'phone referralCode').lean(), Referral.countDocuments()]);
-    return res.json({ referrals, total, page, limit });
-  } catch (err) { return res.status(500).json({ error: 'Failed to fetch referrals' }); }
 };
 
 const JSON_SETTING_FIELDS = new Set(['rateTiers', 'tickers', 'walletSeal']);
@@ -1032,10 +893,12 @@ exports.getAnalytics = async (req, res) => {
 // Queue Summary - counts for dashboard notifications
 exports.getQueueSummary = async (req, res) => {
   try {
-    const [pendingDeposits, pendingSells, pendingWithdrawals, latestDeposits, latestSells, latestWithdrawals, oldestDeposit, oldestSell, oldestWithdrawal] = await Promise.all([
+    const [pendingDeposits, pendingSells, pendingWithdrawals, processingSells, processingWithdrawals, latestDeposits, latestSells, latestWithdrawals, oldestDeposit, oldestSell, oldestWithdrawal] = await Promise.all([
       Deposit.countDocuments({ status: 'PENDING' }),
       Sell.countDocuments({ status: 'PENDING' }),
       Withdrawal.countDocuments({ status: 'PENDING' }),
+      Sell.countDocuments({ status: 'PROCESSING' }),
+      Withdrawal.countDocuments({ status: 'PROCESSING' }),
       Deposit.find({ status: 'PENDING' }).sort({ createdAt: -1 }).limit(8).populate('userId', 'fullName phone email').lean(),
       Sell.find({ status: 'PENDING' }).sort({ createdAt: -1 }).limit(8).populate('userId', 'fullName phone email').lean(),
       Withdrawal.find({ status: 'PENDING' }).sort({ createdAt: -1 }).limit(8).populate('userId', 'fullName phone email').lean(),
@@ -1048,7 +911,7 @@ exports.getQueueSummary = async (req, res) => {
     const oldest = [oldestDeposit, oldestSell, oldestWithdrawal].filter(Boolean)
       .map(r => r.createdAt).sort((a, b) => a - b)[0] || null;
     return res.json({
-      counts: { deposits: pendingDeposits, sells: pendingSells, withdrawals: pendingWithdrawals, processing: 0, agentWithdrawals: 0 },
+      counts: { deposits: pendingDeposits, sells: pendingSells, withdrawals: pendingWithdrawals, processing: processingSells + processingWithdrawals, agentWithdrawals: 0 },
       latest,
       oldestPendingAt: oldest
     });
@@ -1084,9 +947,9 @@ exports.getTransactions = async (req, res) => {
         const matchedIds = matchedUsers.map((u) => u._id);
         const or = [];
         if (matchedIds.length) or.push({ userId: { $in: matchedIds } });
-        if (queryDeposits) or.push({ referenceId: { $regex: q, $options: 'i' } }, { txHash: { $regex: q, $options: 'i' } });
-        if (querySells) or.push({ referenceId: { $regex: q, $options: 'i' } }, { payoutRef: { $regex: q, $options: 'i' } }, { accountNo: { $regex: q, $options: 'i' } });
-        if (queryWithdrawals) or.push({ referenceId: { $regex: q, $options: 'i' } }, { payoutRef: { $regex: q, $options: 'i' } }, { walletAddress: { $regex: q, $options: 'i' } });
+        if (queryDeposits) or.push({ referenceId: { $regex: escapedRegex(q) } }, { txHash: { $regex: escapedRegex(q) } });
+        if (querySells) or.push({ referenceId: { $regex: escapedRegex(q) } }, { payoutRef: { $regex: escapedRegex(q) } }, { accountNo: { $regex: escapedRegex(q) } });
+        if (queryWithdrawals) or.push({ referenceId: { $regex: escapedRegex(q) } }, { payoutRef: { $regex: escapedRegex(q) } }, { walletAddress: { $regex: escapedRegex(q) } });
         if (/^[0-9a-fA-F]{24}$/.test(q)) or.push({ _id: q });
         if (or.length) baseFilter.$or = or;
       }
@@ -1141,27 +1004,27 @@ exports.search = async (req, res) => {
     const q = String(req.query.q || '').trim().slice(0, 100);
     if (q.length < 2) return res.json({ users: [], agents: [], transactions: [] });
     const users = await User.find({ $or: [
-      { phone: { $regex: q, $options: 'i' } },
-      { referralCode: { $regex: q, $options: 'i' } },
+      { phone: { $regex: escapedRegex(q) } },
+      { referralCode: { $regex: escapedRegex(q) } },
       { _id: q.match(/^[0-9a-fA-F]{24}$/) ? q : null }
     ] }).sort({ createdAt: -1 }).limit(6).lean();
 
     const parsed = parseRequestId(q);
     const txWhere = { $or: [
-      { referenceId: { $regex: q, $options: 'i' } },
-      { txHash: { $regex: q, $options: 'i' } },
+      { referenceId: { $regex: escapedRegex(q) } },
+      { txHash: { $regex: escapedRegex(q) } },
       ...(parsed && parsed.type === 'deposit' ? [{ _id: parsed.id }] : []),
     ] };
     const sellWhere = { $or: [
-      { referenceId: { $regex: q, $options: 'i' } },
-      { payoutRef: { $regex: q, $options: 'i' } },
-      { accountNo: { $regex: q, $options: 'i' } },
+      { referenceId: { $regex: escapedRegex(q) } },
+      { payoutRef: { $regex: escapedRegex(q) } },
+      { accountNo: { $regex: escapedRegex(q) } },
       ...(parsed && parsed.type === 'sell' ? [{ _id: parsed.id }] : []),
     ] };
     const wdWhere = { $or: [
-      { referenceId: { $regex: q, $options: 'i' } },
-      { payoutRef: { $regex: q, $options: 'i' } },
-      { walletAddress: { $regex: q, $options: 'i' } },
+      { referenceId: { $regex: escapedRegex(q) } },
+      { payoutRef: { $regex: escapedRegex(q) } },
+      { walletAddress: { $regex: escapedRegex(q) } },
       ...(parsed && parsed.type === 'withdrawal' ? [{ _id: parsed.id }] : []),
     ] };
 
@@ -1604,10 +1467,11 @@ exports.adjustUserWallet = async (req, res) => {
     const user = await User.findById(userId).select('phone email walletBalance').lean();
     if (!user) return res.status(404).json({ error: 'User not found' });
 
-    const result = await User.findByIdAndUpdate(userId, { $inc: { walletBalance: type === 'CREDIT' ? amount : -amount } }, { new: true });
-    const balanceBefore = fromDecimal128(user.walletBalance);
-    const balanceAfter = fromDecimal128(result.walletBalance);
-    await WalletHistory.create({ userId, type, source: 'ADJUSTMENT', kind: 'ADJUSTMENT', category, note: note || null, amount: toDecimal128(amount), balanceBefore, balanceAfter, remarks: reason.user, adminId: req.admin.id, adminEmail: req.admin.email });
+    const balanceBefore = r6(fromDecimal128(user.walletBalance));
+    if (type === 'DEBIT' && balanceBefore < amount) return res.status(400).json({ error: 'Debit exceeds the user\'s available balance' });
+    const balanceAfter = r6(type === 'CREDIT' ? balanceBefore + amount : balanceBefore - amount);
+    await User.findByIdAndUpdate(userId, { walletBalance: toDecimal128(balanceAfter.toFixed(6)) });
+    await WalletHistory.create({ userId, type, source: 'ADJUSTMENT', amount: toDecimal128(amount.toFixed(6)), balanceBefore: toDecimal128(balanceBefore.toFixed(6)), balanceAfter: toDecimal128(balanceAfter.toFixed(6)), remarks: note ? `${reason.user} — ${note}` : reason.user, adminId: req.admin.id, adminEmail: req.admin.email });
     await logAdminAction(req, 'WALLET_ADJUSTED', 'user', userId, `${type === 'CREDIT' ? 'Credited' : 'Debited'} ${amount} USDT · ${reason.label}${note ? ': ' + note : ''}`);
     return res.json({ success: true, newBalance: balanceAfter });
   } catch (err) { return res.status(500).json({ error: 'Internal Server Error' }); }

@@ -8,7 +8,7 @@ const sellSchema = new mongoose.Schema({
   ifsc: { type: String },
   payeeName: { type: String },
   bankName: { type: String },
-  status: { type: String, default: 'PENDING', enum: ['PENDING', 'APPROVED', 'REJECTED', 'REVERSED'] },
+  status: { type: String, default: 'PENDING', enum: ['PENDING', 'PROCESSING', 'APPROVED', 'REJECTED', 'REVERSED'] },
   adminRemark: { type: String },
   referenceId: { type: String, required: true, unique: true, index: true },
   network: { type: String, default: 'BANK' },

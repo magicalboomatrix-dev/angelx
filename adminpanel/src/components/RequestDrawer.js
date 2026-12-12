@@ -8,7 +8,7 @@ import styles from '@/app/admin.module.css';
 import Drawer from './Drawer';
 import CopyButton from './CopyButton';
 import { useAdmin } from './AdminContext';
-import { useToast } from '@/app/components/ToastProvider';
+import { useToast } from '@/components/ToastProvider';
 import { REJECT_REASONS, statusLabel, explorerUrl, adminCan } from '@/lib/adminConstants';
 import { kindOf, isCryptoPayout, payoutRefRule, validatePayoutRef } from '@/lib/transactionChannel';
 import { fmtUsdt, fmtInr, payoutText, NO_RATE_TEXT, fmtDateTime, timeAgo, shortId } from './format';

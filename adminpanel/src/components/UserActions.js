@@ -6,7 +6,7 @@ import styles from '@/app/admin.module.css';
 import Drawer from './Drawer';
 import { sendJson, useFetch } from './useFetch';
 import { ConfirmFields } from './SecurityCards';
-import { useToast } from '@/app/components/ToastProvider';
+import { useToast } from '@/components/ToastProvider';
 import { ADJUSTMENT_REASONS, SUSPEND_REASONS } from '@/lib/adminConstants';
 import { fmtUsdt, fmtDateTime } from './format';
 

@@ -4,7 +4,7 @@ import Icon from './Icon';
 import styles from '@/app/admin.module.css';
 import { useAdmin } from './AdminContext';
 import { useListQuery } from './useListQuery';
-import { useToast } from '@/app/components/ToastProvider';
+import { useToast } from '@/components/ToastProvider';
 import PageHeader from './PageHeader';
 import DataTable, { Pagination } from './DataTable';
 import { StatusTabs, SearchInput, DateRange, ExportButton, FilterBar } from './ListControls';

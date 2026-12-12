@@ -4,7 +4,7 @@ import Icon from './Icon';
 import styles from '@/app/admin.module.css';
 import CopyButton from './CopyButton';
 import { useFetch, sendJson } from './useFetch';
-import { useToast } from '@/app/components/ToastProvider';
+import { useToast } from '@/components/ToastProvider';
 import { fmtDateTime } from './format';
 
 // Account security for whoever is signed in: credentials, two-factor login, sessions.

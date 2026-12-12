@@ -7,7 +7,7 @@ const withdrawalSchema = new mongoose.Schema({
   walletId: { type: mongoose.Schema.Types.ObjectId, ref: 'CryptoWallet' },
   currency: { type: String, default: 'USDT' },
   network: { type: String, default: 'TRC20' },
-  status: { type: String, default: 'PENDING', enum: ['PENDING', 'APPROVED', 'REJECTED', 'REVERSED'] },
+  status: { type: String, default: 'PENDING', enum: ['PENDING', 'PROCESSING', 'APPROVED', 'REJECTED', 'REVERSED'] },
   adminRemark: { type: String },
   referenceId: { type: String, required: true, unique: true, index: true },
   createdAt: { type: Date, default: Date.now },
