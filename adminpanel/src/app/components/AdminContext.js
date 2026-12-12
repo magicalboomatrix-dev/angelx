@@ -1,7 +1,4 @@
 'use client';
-import { createContext, useContext } from 'react';
-
-// Provided by the admin shell: { admin: { email, role, isAdmin }, summary, refreshQueue, health }
-export const AdminContext = createContext(null);
-
-export const useAdmin = () => useContext(AdminContext);
+// Re-export the canonical context so both import paths
+// (@/components/AdminContext and @/app/components/AdminContext) share it.
+export { AdminContext, useAdmin } from '@/components/AdminContext';
