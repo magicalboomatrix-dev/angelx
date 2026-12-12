@@ -43,7 +43,7 @@ export default function exchangeListPage() {
 
     async function loadRewards() {
       try {
-        const response = await fetch(`/api/auth/referral-rewards?_=${Date.now()}`, {
+        const response = await fetch(`/api/user/auth/referral-rewards?_=${Date.now()}`, {
           cache: "no-store",
           headers: { Authorization: `Bearer ${token}` },
         });

@@ -32,7 +32,7 @@ export default function HomePage() {
   useEffect(() => {
     async function fetchSettings() {
       try {
-        const res = await fetch('/api/limits');
+        const res = await fetch('/api/user/limits');
         if (res.ok) {
           const data = await res.json();
           if (data.supportLink) setSupportLink(data.supportLink);
@@ -55,7 +55,7 @@ export default function HomePage() {
 
     const fetchUser = async () => {
       try {
-        const res = await fetch("/api/auth/me", {
+        const res = await fetch("/api/user/auth/me", {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (!res.ok) throw new Error("Unauthorized");

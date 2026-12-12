@@ -32,7 +32,7 @@ const handleSubmit = async () => {
   setMessage('');
 
   try {
-    const response = await fetch('/api/bank-card', {
+    const response = await fetch('/api/user/bank-card', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

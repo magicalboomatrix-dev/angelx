@@ -30,7 +30,7 @@ export function clearStoredToken(storageKey = 'token') {
 
 export async function refreshToken(storageKey = 'token') {
   try {
-    const res = await fetch('/api/auth/refresh', {
+    const res = await fetch('/api/user/auth/refresh', {
       method: 'POST',
       credentials: 'include', // send httpOnly cookie
     });

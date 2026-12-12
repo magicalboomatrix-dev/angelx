@@ -40,7 +40,7 @@ export default function WalletPage() {
       }
 
       try {
-        const res = await fetch("/api/crypto-wallets", {
+        const res = await fetch("/api/user/crypto-wallets", {
           headers: { Authorization: `Bearer ${token}` },
         });
 
@@ -85,7 +85,7 @@ export default function WalletPage() {
     }
 
     try {
-      const res = await fetch(`/api/crypto-wallets/${id}`, {
+      const res = await fetch(`/api/user/crypto-wallets/${id}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       });

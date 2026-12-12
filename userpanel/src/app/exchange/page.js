@@ -42,7 +42,7 @@ export default function Exchange() {
   // Fetch rate function - defined outside useEffect so it can be reused
   const fetchRate = useCallback(async () => {
     try {
-      const res = await fetch("/api/limits");
+      const res = await fetch("/api/user/limits");
       if (res.ok) {
         const data = await res.json();
         if (data.rate) setRate(data.rate);
@@ -98,7 +98,7 @@ export default function Exchange() {
     if (token) {
       setIsLoggedIn(true);
       // Fetch user data
-      fetch('/api/auth/me', {
+      fetch('/api/user/auth/me', {
         headers: { Authorization: `Bearer ${token}` },
       })
         .then((r) => r.ok ? r.json() : null)

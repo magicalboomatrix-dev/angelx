@@ -28,7 +28,7 @@ export default function USDTDeposit() {
       if (!token) return;
 
       try {
-        const res = await fetch("/api/wallet", {
+        const res = await fetch("/api/user/wallet", {
           headers: { Authorization: `Bearer ${token}` },
         });
 
@@ -45,7 +45,7 @@ export default function USDTDeposit() {
 
     const fetchLimits = async () => {
       try {
-        const res = await fetch("/api/limits");
+        const res = await fetch("/api/user/limits");
         if (res.ok) {
           const data = await res.json();
           if (data.depositMin) setDepositMin(data.depositMin);

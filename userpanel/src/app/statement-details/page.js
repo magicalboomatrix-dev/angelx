@@ -52,7 +52,7 @@ function StatementDetailContent() {
 
     async function fetchDetail() {
       try {
-        const res = await fetch("/api/history", {
+        const res = await fetch("/api/user/history", {
           headers: { Authorization: `Bearer ${token}` },
         });
 

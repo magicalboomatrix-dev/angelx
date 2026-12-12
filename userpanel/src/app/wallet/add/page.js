@@ -59,7 +59,7 @@ function AddWalletPageInner() {
     setMessage("");
 
     try {
-      const response = await fetch("/api/crypto-wallets", {
+      const response = await fetch("/api/user/crypto-wallets", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

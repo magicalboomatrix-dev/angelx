@@ -72,7 +72,7 @@ async function login(request) {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
   }
 
-  const res = await fetch(`${API_BASE}/api/auth/admin/login`, {
+  const res = await fetch(`${API_BASE}/api/admin/auth/login`, {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
@@ -106,7 +106,7 @@ async function checkSession(request) {
   const token = readToken(request);
   if (!token) return NextResponse.json({ valid: false }, { status: 401 });
 
-  const res = await fetch(`${API_BASE}/api/auth/admin/me`, {
+  const res = await fetch(`${API_BASE}/api/admin/auth/me`, {
     headers: { authorization: `Bearer ${token}` },
     cache: 'no-store',
   });
@@ -127,7 +127,7 @@ async function checkSession(request) {
 async function logout(request) {
   const token = readToken(request);
   try {
-    await fetch(`${API_BASE}/api/auth/logout`, {
+    await fetch(`${API_BASE}/api/admin/auth/logout`, {
       method: 'POST',
       headers: token ? { authorization: `Bearer ${token}` } : undefined,
       cache: 'no-store',

@@ -6,7 +6,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const backendResponse = await fetch(`${API_BASE}/api/auth/refresh`, {
+    const backendResponse = await fetch(`${API_BASE}/api/user/auth/refresh`, {
       method: 'POST',
       headers: {
         cookie: req.headers.cookie || '',

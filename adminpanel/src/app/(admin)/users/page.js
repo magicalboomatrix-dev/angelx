@@ -18,7 +18,7 @@ const PENDING_OPTIONS = [{ value: '', label: 'Any requests' }, { value: '1', lab
 export default function UsersPage() {
   const router = useRouter();
   const { admin } = useAdmin();
-  const { params, setParams, data, loading, error, exportUrl } = useListQuery('/api/users', DEFAULTS, {
+  const { params, setParams, data, loading, error, exportUrl } = useListQuery('/api/admin/users', DEFAULTS, {
     toQuery: (p) => ({ ...p, pageSize: PAGE_SIZE }),
   });
 

@@ -10,7 +10,7 @@ export default function UserDetailPage() {
   const { id } = useParams();
   const router = useRouter();
   // Keeps showing the current data while reloading after a change
-  const { data, error, reload } = useFetch(`/api/users/${id}`);
+  const { data, error, reload } = useFetch(`/api/admin/users/${id}`);
 
   if (error && !data) {
     return (

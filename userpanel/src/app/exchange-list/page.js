@@ -66,8 +66,8 @@ export default function exchangeListPage() {
           }
         }
         const [histRes, limitsRes] = await Promise.all([
-          fetch("/api/history", { headers: { Authorization: `Bearer ${token}` } }),
-          fetch("/api/limits"),
+          fetch("/api/user/history", { headers: { Authorization: `Bearer ${token}` } }),
+          fetch("/api/user/limits"),
         ]);
 
         if (histRes.status === 401) {

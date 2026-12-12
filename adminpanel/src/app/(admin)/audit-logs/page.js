@@ -29,7 +29,7 @@ const targetLink = (log) => {
 };
 
 export default function AuditLogPage() {
-  const { params, setParams, data, loading, error, exportUrl } = useListQuery('/api/audit-logs', DEFAULTS, {
+  const { params, setParams, data, loading, error, exportUrl } = useListQuery('/api/admin/audit-logs', DEFAULTS, {
     toQuery: (p) => ({ ...p, pageSize: PAGE_SIZE }),
   });
 

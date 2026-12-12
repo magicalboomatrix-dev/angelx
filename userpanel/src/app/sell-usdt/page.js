@@ -33,7 +33,7 @@ export default function AddBank() {
   // Define fetch functions with useCallback before useEffect
   const fetchLimits = useCallback(async () => {
     try {
-      const res = await fetch('/api/limits');
+      const res = await fetch('/api/user/limits');
       if (res.ok) {
         const data = await res.json();
         if (data.withdrawMin) setWithdrawMin(data.withdrawMin);
@@ -59,7 +59,7 @@ export default function AddBank() {
 
     setLoading(true);
     try {
-      const res = await fetch("/api/bank-card", {
+      const res = await fetch("/api/user/bank-card", {
         method: "GET",
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -94,7 +94,7 @@ export default function AddBank() {
     }
 
     try {
-      const res = await fetch("/api/wallet", {
+      const res = await fetch("/api/user/wallet", {
         headers: { Authorization: `Bearer ${token}` },
       });
 
@@ -158,7 +158,7 @@ export default function AddBank() {
 
     try {
       const token = localStorage.getItem("token");
-      const res = await fetch("/api/admin/selling-request", {
+      const res = await fetch("/api/user/selling-request", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

@@ -75,9 +75,9 @@ function ExchangeDetailPage() {
           }
         }
         const [histRes, banksRes, limitsRes] = await Promise.all([
-          fetch("/api/history", { headers: { Authorization: `Bearer ${token}` } }),
-          fetch("/api/bank-card", { headers: { Authorization: `Bearer ${token}` } }),
-          fetch("/api/limits"),
+          fetch("/api/user/history", { headers: { Authorization: `Bearer ${token}` } }),
+          fetch("/api/user/bank-card", { headers: { Authorization: `Bearer ${token}` } }),
+          fetch("/api/user/limits"),
         ]);
 
         if (histRes.status === 401 || banksRes.status === 401) {

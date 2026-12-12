@@ -38,7 +38,7 @@ export default function DemoPage() {
             return;
           }
         }
-        const res = await fetch("/api/deposit-history", {
+        const res = await fetch("/api/user/deposit-history", {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (!res.ok) throw new Error("Unauthorized");

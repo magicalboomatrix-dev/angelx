@@ -289,7 +289,7 @@ function ContentSection({ form, set }) {
 
 function HistorySection() {
   const [page, setPage] = useState(1);
-  const { data, loading, error } = useFetch(`/api/audit-logs?action=SETTINGS_UPDATED&page=${page}&pageSize=20`);
+  const { data, loading, error } = useFetch(`/api/admin/audit-logs?action=SETTINGS_UPDATED&page=${page}&pageSize=20`);
   if (error) return <p className={styles.inlineError}><Icon name="exclamation-circle" /> {error}</p>;
   if (!data) return <SkeletonLines lines={5} />;
   return (
@@ -381,7 +381,7 @@ export default function AdminSettingsPage() {
   const [pending, setPending] = useState(null); // confirmation being asked for
 
   const load = useCallback(async () => {
-    const result = await getJson('/api/settings', { fallback: 'Failed to load settings' });
+    const result = await getJson('/api/admin/settings', { fallback: 'Failed to load settings' });
     if (!result.ok) return setLoadError(result.error);
 
     setSaved(result.data.settings);
@@ -410,7 +410,7 @@ export default function AdminSettingsPage() {
     setSaving(true);
     {
       const result = await postJson(
-        '/api/settings',
+        '/api/admin/settings',
         { ...pick(form, section.fields), ...(confirm && { confirm }), ...extra },
         { fallback: 'Failed to save' }
       );

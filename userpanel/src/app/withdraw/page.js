@@ -38,7 +38,7 @@ export default function WithdrawUSDT() {
   const fetchWallets = useCallback(async () => {
     const token = localStorage.getItem("token");
     try {
-      const res = await fetch("/api/crypto-wallets", {
+      const res = await fetch("/api/user/crypto-wallets", {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
@@ -62,7 +62,7 @@ export default function WithdrawUSDT() {
   const fetchBalance = useCallback(async () => {
     const token = localStorage.getItem("token");
     try {
-      const res = await fetch("/api/wallet", {
+      const res = await fetch("/api/user/wallet", {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
@@ -113,7 +113,7 @@ export default function WithdrawUSDT() {
     const token = localStorage.getItem("token");
 
     try {
-      const res = await fetch("/api/sell-usdt", {
+      const res = await fetch("/api/user/sell-usdt", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

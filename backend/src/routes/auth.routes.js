@@ -9,8 +9,6 @@ router.post('/logout', authController.logout);
 router.get('/me', require('../middleware/auth').authMiddleware, authController.getMe);
 router.get('/referral-rewards', require('../middleware/auth').authMiddleware, authController.getReferralRewards);
 
-// Admin login
-router.post('/admin/login', authController.adminLogin);
-router.get('/admin/me', require('../middleware/auth').adminMiddleware, authController.getAdminMe);
+// Admin auth lives in adminAuth.routes.js (mounted at /api/admin/auth).
 
 module.exports = router;

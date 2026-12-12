@@ -49,8 +49,8 @@ export default function StatementsPage() {
     async function fetchData() {
       try {
         const [stmtRes, walletRes] = await Promise.all([
-          fetch('/api/statements', { headers: { Authorization: `Bearer ${token}` } }),
-          fetch('/api/wallet', { headers: { Authorization: `Bearer ${token}` } }),
+          fetch('/api/user/statements', { headers: { Authorization: `Bearer ${token}` } }),
+          fetch('/api/user/wallet', { headers: { Authorization: `Bearer ${token}` } }),
         ]);
 
         if (stmtRes.status === 401 || walletRes.status === 401) {

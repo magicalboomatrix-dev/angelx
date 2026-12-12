@@ -41,7 +41,7 @@ export default function DemoPage() {
       setError('');
 
       try {
-        const response = await fetch('/api/auth/me', {
+        const response = await fetch('/api/user/auth/me', {
           headers: { Authorization: `Bearer ${token}` },
         });
 

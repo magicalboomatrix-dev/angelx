@@ -54,7 +54,7 @@ export default function TransactionsPage() {
       pageSize: PAGE_SIZE,
     };
   }, []);
-  const { params, setParams, data, loading, error, reload, exportUrl } = useListQuery('/api/transactions', DEFAULTS, { toQuery, uiKeys: UI_KEYS });
+  const { params, setParams, data, loading, error, reload, exportUrl } = useListQuery('/api/admin/transactions', DEFAULTS, { toQuery, uiKeys: UI_KEYS });
 
   const columns = [
     {

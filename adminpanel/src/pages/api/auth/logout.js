@@ -6,7 +6,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    await fetch(`${API_BASE}/api/auth/logout`, {
+    await fetch(`${API_BASE}/api/admin/auth/logout`, {
       method: 'POST',
       headers: {
         cookie: req.headers.cookie || '',

@@ -36,7 +36,7 @@ const reloadDataFun = async () => {
   useEffect(() => {
     async function fetchSettings() {
       try {
-        const res = await fetch('/api/limits');
+        const res = await fetch('/api/user/limits');
         if (res.ok) {
           const data = await res.json();
           if (data.supportLink) setSupportLink(data.supportLink);
@@ -50,7 +50,7 @@ const reloadDataFun = async () => {
 
   const fetchRate = useCallback(async () => {
     try {
-      const res = await fetch('/api/limits');
+      const res = await fetch('/api/user/limits');
       if (!res.ok) return;
 
       const data = await res.json();

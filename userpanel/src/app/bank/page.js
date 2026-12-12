@@ -33,7 +33,7 @@ export default function BankPage() {
       }
 
       try {
-        const res = await fetch("/api/bank-card", {
+        const res = await fetch("/api/user/bank-card", {
           headers: { Authorization: `Bearer ${token}` },
         });
 
@@ -67,7 +67,7 @@ export default function BankPage() {
     localStorage.setItem("selectedBank", JSON.stringify(bank));
 
     try {
-      await fetch("/api/select-bank", {
+      await fetch("/api/user/select-bank", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -90,7 +90,7 @@ export default function BankPage() {
     }
 
     try {
-      const res = await fetch("/api/bank-card", {
+      const res = await fetch("/api/user/bank-card", {
         method: "DELETE",
         headers: {
           "Content-Type": "application/json",

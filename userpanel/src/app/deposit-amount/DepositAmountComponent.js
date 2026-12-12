@@ -43,7 +43,7 @@ export default function DepositAmount() {
   useEffect(() => {
     const fetchDepositInfo = async () => {
       try {
-        const res = await fetch('/api/deposit-info');
+        const res = await fetch('/api/user/deposit-info');
         if (res.ok) {
           const data = await res.json();
           if (data.TRC20 || data.BEP20) {
@@ -159,7 +159,7 @@ export default function DepositAmount() {
     };
 
     try {
-      const res = await fetch("/api/admin/deposit", {
+      const res = await fetch("/api/user/deposit", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

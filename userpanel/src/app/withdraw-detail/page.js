@@ -59,7 +59,7 @@ function WithdrawDetailContent() {
             return;
           }
         }
-        const res = await fetch("/api/history", { headers: { Authorization: `Bearer ${token}` } });
+        const res = await fetch("/api/user/history", { headers: { Authorization: `Bearer ${token}` } });
         if (!res.ok) throw new Error("Unauthorized");
         const data = await res.json();
         if (data?.history) {

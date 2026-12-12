@@ -16,7 +16,7 @@ export default function SettingPage() {
   useEffect(() => {
     async function fetchSettings() {
       try {
-        const res = await fetch('/api/limits');
+        const res = await fetch('/api/user/limits');
         if (res.ok) {
           const data = await res.json();
           if (data.supportLink) setSupportLink(data.supportLink);
@@ -34,7 +34,7 @@ export default function SettingPage() {
     localStorage.removeItem("token");
 
     try {
-      await fetch("/api/auth/logout", {
+      await fetch("/api/user/auth/logout", {
         method: "POST",
         credentials: "include",
       });
