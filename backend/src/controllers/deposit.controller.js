@@ -2,9 +2,43 @@ const Deposit = require('../models/Deposit');
 const SystemSetting = require('../models/SystemSetting');
 const { generateReferenceId } = require('../utils/helpers');
 const { toDecimal128, fromDecimal128 } = require('../utils/mongoose');
+const { verifyWalletIntegrity } = require('../utils/walletSecurity');
+
+async function loadWalletSettings() {
+  const settings = await SystemSetting.find({
+    key: { $in: ['trc20_wallet_address', 'trc20_qr_url', 'bep20_wallet_address', 'bep20_qr_url', 'wallet_seal'] }
+  }).lean();
+  const map = {};
+  settings.forEach(s => { map[s.key] = s.value; });
+  let walletSeal = null;
+  if (map.wallet_seal) {
+    try { walletSeal = JSON.parse(map.wallet_seal); } catch { walletSeal = null; }
+  }
+  return {
+    trc20Address: map.trc20_wallet_address || '',
+    erc20Address: map.bep20_wallet_address || '',
+    trc20QrUrl: map.trc20_qr_url || '',
+    erc20QrUrl: map.bep20_qr_url || '',
+    walletSeal,
+    map,
+  };
+}
+
+// Deposits pause when wallet addresses exist but don't carry a valid
+// authenticator seal (missing seal after a DB migration, or tampered values).
+// Unset wallets (nothing configured) are not paused, they just serve empty addresses.
+function depositsPaused(walletSettings) {
+  return !verifyWalletIntegrity(walletSettings).valid;
+}
+const PAUSED_MESSAGE = 'Deposits are temporarily paused. Please contact support.';
 
 exports.createDeposit = async (req, res) => {
   try {
+    const walletSettings = await loadWalletSettings();
+    if (depositsPaused(walletSettings)) {
+      return res.status(503).json({ error: PAUSED_MESSAGE, depositsPaused: true });
+    }
+
     const { amount, network, txHash, txid, depositId } = req.body;
     const finalTxHash = txHash || txid;
 
@@ -60,13 +94,12 @@ exports.getDepositHistory = async (req, res) => {
 
 exports.getDepositInfo = async (req, res) => {
   try {
-    const settings = await SystemSetting.find({
-      key: { $in: ['trc20_wallet_address', 'trc20_qr_url', 'bep20_wallet_address', 'bep20_qr_url'] }
-    }).lean();
+    const walletSettings = await loadWalletSettings();
+    if (depositsPaused(walletSettings)) {
+      return res.status(503).json({ error: PAUSED_MESSAGE, depositsPaused: true });
+    }
 
-    const settingsMap = {};
-    settings.forEach(s => { settingsMap[s.key] = s.value; });
-
+    const settingsMap = walletSettings.map;
     return res.json({
       TRC20: { address: settingsMap.trc20_wallet_address || '', qrUrl: settingsMap.trc20_qr_url || '/images/trc20.png' },
       BEP20: { address: settingsMap.bep20_wallet_address || '', qrUrl: settingsMap.bep20_qr_url || '/images/bep20.jpg' },

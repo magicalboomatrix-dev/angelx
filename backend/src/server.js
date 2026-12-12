@@ -12,7 +12,6 @@ const { walletRouter, cryptoWalletsRouter } = require('./routes/wallet.routes');
 const bankRoutes = require('./routes/bank.routes');
 const depositRoutes = require('./routes/deposit.routes');
 const sellRoutes = require('./routes/sell.routes');
-const withdrawRoutes = require('./routes/withdraw.routes');
 const historyRoutes = require('./routes/history.routes');
 const settingsRoutes = require('./routes/settings.routes');
 const adminRoutes = require('./routes/admin.routes');
@@ -65,7 +64,6 @@ app.use('/api/user/bank-card', bankRoutes);
 app.use('/api/user/select-bank', require('./routes/selectbank.routes'));
 app.use('/api/user', depositRoutes);
 app.use('/api/user', sellRoutes);
-app.use('/api/user', withdrawRoutes);
 app.use('/api/user', historyRoutes);
 app.use('/api/user', settingsRoutes);
 // Admin routes: /api/admin/*

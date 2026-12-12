@@ -29,7 +29,7 @@ export function timeAgo(d) {
 }
 
 // Pending items older than this are highlighted in the queues
-export const STALE_MS = 60 * 60 * 1000;
+const STALE_MS = 60 * 60 * 1000;
 export const isStale = (d) => d && Date.now() - new Date(d).getTime() > STALE_MS;
 
 export const shortId = (id) => `#${String(id || '').slice(-8)}`;

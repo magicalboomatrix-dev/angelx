@@ -38,13 +38,16 @@ export default function DepositAmount() {
     TRC20: null,
     BEP20: null,
   });
+  const [depositsPaused, setDepositsPaused] = useState(false);
 
   // Fetch deposit info from database
   useEffect(() => {
     const fetchDepositInfo = async () => {
       try {
         const res = await fetch('/api/user/deposit-info');
-        if (res.ok) {
+        if (res.status === 503) {
+          setDepositsPaused(true);
+        } else if (res.ok) {
           const data = await res.json();
           if (data.TRC20 || data.BEP20) {
             setDepositAddresses({
@@ -332,14 +335,16 @@ export default function DepositAmount() {
                 <div className="rw">
                   <p className="title">Deposit Address</p>
                   <div className="address">
-                    {depositAddresses[network]}
-                    <span
-                      className="copy"
-                      onClick={() => handleCopy(depositAddresses[network])}
-                      style={{ cursor: "pointer" }}
-                    >
-                      <img src="/images/copy.png" className="icon" />
-                    </span>
+                    {depositsPaused ? "Deposits are temporarily paused. Please contact support." : depositAddresses[network]}
+                    {!depositsPaused && (
+                      <span
+                        className="copy"
+                        onClick={() => handleCopy(depositAddresses[network])}
+                        style={{ cursor: "pointer" }}
+                      >
+                        <img src="/images/copy.png" className="icon" />
+                      </span>
+                    )}
                   </div>
                 </div>
 

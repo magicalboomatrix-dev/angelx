@@ -6,7 +6,6 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import styles from '../admin.module.css';
 import { AdminContext } from '@/components/AdminContext';
 import CommandMenu from '@/components/CommandMenu';
-import { ConfirmDialogProvider } from '@/components/ConfirmDialog';
 import NotificationBell, { loadNotifyPrefs, playChime } from '@/components/NotificationBell';
 import { useToast } from '@/components/ToastProvider';
 import { fmtUsdt, timeAgo } from '@/components/format';
@@ -239,8 +238,6 @@ export default function AdminPanelLayout({ children }) {
   return (
     <AdminContext.Provider value={{ admin, summary, refreshQueue, health, setDirtySections }}>
       <div className={styles.adminShell}>
-        {/* Inside the shell: the dialog needs its theme colours */}
-        <ConfirmDialogProvider>
         {mobileOpen && <div className={styles.sidebarOverlay} onClick={() => setMobileOpen(false)} />}
 
         <header className={styles.topBar}>
@@ -353,7 +350,6 @@ export default function AdminPanelLayout({ children }) {
         </main>
 
         <CommandMenu navigate={(href) => router.push(href)} admin={admin} open={searchOpen} setOpen={setSearchOpen} />
-        </ConfirmDialogProvider>
       </div>
     </AdminContext.Provider>
   );

@@ -7,11 +7,7 @@
 // This is the single place that knows that rule, so the history screens can show one kind
 // each: sells in Exchange history, withdrawals in Withdraw history.
 
-export const BANK_NETWORK = 'BANK';
-
-// Sell rows predating the network field have no network. Bank sales were the original
-// product, so treat a missing network as a bank sell rather than a withdrawal.
-const NO_NETWORK = [null, '', BANK_NETWORK];
+const BANK_NETWORK = 'BANK';
 
 // True when this transaction pays out to a crypto wallet rather than to a bank account
 export function isCryptoPayout(tx) {
@@ -25,51 +21,19 @@ export function kindOf(tx) {
   return isCryptoPayout(tx) ? 'WITHDRAW' : 'SELL';
 }
 
-// Mongo filter fragments for the two halves of type "SELL"
-export const BANK_SELL_MATCH = { type: 'SELL', network: { $in: NO_NETWORK } };
-export const CRYPTO_WITHDRAW_MATCH = { type: 'SELL', network: { $nin: NO_NETWORK } };
-
-// The filter for a ?type= value on the history API, or null for an unknown type
-export function matchForType(type) {
-  switch (String(type || '').toUpperCase()) {
-    case 'SELL':
-      return BANK_SELL_MATCH;
-    case 'WITHDRAW':
-    case 'WITHDRAWAL':
-      return CRYPTO_WITHDRAW_MATCH;
-    case '':
-      return null;
-    default:
-      return { type: String(type).toUpperCase() };
-  }
-}
-
 // ── Admin queues ────────────────────────────────────────────────────────
 // Three queues over two stored types. SELL and WITHDRAW are both type "SELL" in the
 // database (changing that would hide every open request from the admin queue), separated
 // by where the money goes.
 
-export const QUEUES = ['DEPOSIT', 'SELL', 'WITHDRAW'];
-
 // The channel a queue works on, as sent by the admin pages (?channel=)
 export const CHANNEL = { BANK: 'BANK', CRYPTO: 'CRYPTO' };
 
-export function channelOf(tx) {
-  return isCryptoPayout(tx) ? CHANNEL.CRYPTO : CHANNEL.BANK;
-}
-
-// Mongo fragment for a ?channel= value on a SELL listing, or null when it doesn't apply
-export function channelMatch(channel) {
-  if (channel === CHANNEL.BANK) return { network: { $in: NO_NETWORK } };
-  if (channel === CHANNEL.CRYPTO) return { network: { $nin: NO_NETWORK } };
-  return null;
-}
-
 // Transaction hash formats, used to record what was actually sent on-chain
-export const TXID_PATTERNS = { TRC20: /^[0-9a-fA-F]{64}$/, ERC20: /^0x[0-9a-fA-F]{64}$/ };
+const TXID_PATTERNS = { TRC20: /^[0-9a-fA-F]{64}$/, ERC20: /^0x[0-9a-fA-F]{64}$/ };
 const REPEATING_HEX = /^([0-9a-f]{1,8})\1+$/i;
 
-export function normalizeTxid(raw) {
+function normalizeTxid(raw) {
   return String(raw || '').replace(/\s/g, '').toLowerCase();
 }
 
@@ -80,7 +44,7 @@ function hasRealisticHexEntropy(hex) {
 
 // Strict validator for user deposits and crypto payouts: rejects empty values, wrong-network
 // hashes, and obvious placeholder/repeated-pattern strings.
-export function validateTxid(raw, network) {
+function validateTxid(raw, network) {
   const txid = normalizeTxid(raw);
   const net = String(network || '').toUpperCase();
   if (!txid) {
@@ -103,7 +67,7 @@ export function validateTxid(raw, network) {
   return { ok: true, txid, error: null };
 }
 
-export function isValidAnyTxid(raw) {
+function isValidAnyTxid(raw) {
   return validateTxid(raw, 'TRC20').ok || validateTxid(raw, 'ERC20').ok;
 }
 
@@ -153,13 +117,3 @@ export function validatePayoutRef(tx, raw) {
     error: check.ok ? null : check.error,
   };
 }
-
-// The same rule as an aggregation expression, so reports can group by queue instead of by
-// the stored type: DEPOSIT, SELL (paid to a bank) or WITHDRAW (sent to a wallet).
-export const QUEUE_EXPR = {
-  $cond: [
-    { $ne: ['$type', 'SELL'] },
-    '$type',
-    { $cond: [{ $in: [{ $ifNull: ['$network', null] }, NO_NETWORK] }, 'SELL', 'WITHDRAW'] },
-  ],
-};

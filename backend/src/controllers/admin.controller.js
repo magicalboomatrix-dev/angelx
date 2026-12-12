@@ -409,13 +409,8 @@ exports.deleteUser = async (req, res) => {
   } catch (err) { console.error('Delete user error:', err); return res.status(500).json({ error: 'Failed to delete user' }); }
 };
 
-const JSON_SETTING_FIELDS = new Set(['rateTiers', 'tickers', 'walletSeal']);
-const NUMBER_SETTING_FIELDS = new Set([
-  'rate', 'depositMin', 'withdrawMin', 'withdrawMax', 'withdrawFee', 'withdrawFeePercent',
-  'referralLevel1', 'referralLevel2', 'referralLevel3', 'referralLevel4', 'referralLevel5',
-  'moderatorAmountLimit', 'agentMaxCommission', 'agentHoldDays', 'agentWithdrawMin', 'agentWithdrawMax',
-  'wazirxAvg', 'wazirxMin', 'wazirxMax', 'binanceAvg', 'binanceMin', 'binanceMax',
-]);
+const JSON_SETTING_FIELDS = new Set(['walletSeal']);
+const NUMBER_SETTING_FIELDS = new Set(['rate', 'depositMin', 'withdrawMin']);
 function parseJsonSetting(value, fallback) {
   if (value == null || value === '') return fallback;
   try { return JSON.parse(value); } catch { return fallback; }
@@ -462,11 +457,6 @@ exports.updateSettings = async (req, res) => {
 
     const current = await loadSettingsRich();
     checkWallets(patch, current);
-    const targetMin = 'withdrawMin' in patch ? patch.withdrawMin : current.withdrawMin;
-    const targetMax = 'withdrawMax' in patch ? patch.withdrawMax : current.withdrawMax;
-    if (targetMax > 0 && targetMin > 0 && targetMax < targetMin) {
-      return res.status(400).json({ error: 'Maximum withdrawal cannot be less than Minimum withdrawal' });
-    }
 
     const walletModified = isWalletModified(current, patch) || reSignRequested;
     const risky = diffSettings(current, patch, RISKY_SETTINGS.filter((field) => field in patch));

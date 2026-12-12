@@ -1,44 +1,17 @@
 // Pure settings helpers for the admin panel (validation, defaults, key mapping).
 // Data access lives in admin.controller.js (loadSettingsRich/persistSettingsRich).
+// Only fields actually read by backend logic or the user app are kept here:
+// rate, deposit/minimums, wallet addresses+QRs, support link, and the wallet seal.
 
 const SETTINGS_DEFAULTS = {
   rate: 102,
-  rateTiers: [
-    { minAmount: 980.4, bonus: 0.25 },
-    { minAmount: 1960.79, bonus: 0.5 },
-    { minAmount: 2941.18, bonus: 1 },
-    { minAmount: 4901.97, bonus: 1.5 },
-  ],
   withdrawMin: 50,
-  withdrawMax: 0,
-  withdrawFee: 0,
-  withdrawFeePercent: 0,
   depositMin: 100,
   trc20Address: '',
   erc20Address: '',
   trc20QrUrl: '',
   erc20QrUrl: '',
-  referralLevel1: 0.1,
-  referralLevel2: 0.03,
-  referralLevel3: 0.02,
-  referralLevel4: 0.01,
-  referralLevel5: 0.01,
-  moderatorAmountLimit: 500,
-  agentMaxCommission: 10,
-  agentHoldDays: 7,
-  agentWithdrawMin: 10,
-  agentWithdrawMax: 0,
-  wazirxAvg: 90.69,
-  wazirxMin: 90.69,
-  wazirxMax: 90.76,
-  binanceAvg: 94.34,
-  binanceMin: 94.99,
-  binanceMax: 96.2,
   supportUrl: '',
-  apkUrl: '',
-  businessUrl: '',
-  appVersion: 'v1.0.0',
-  tickers: [],
   walletSeal: null,
 };
 
@@ -47,36 +20,12 @@ const SETTING_KEYS = {
   rate: 'usdt_rate',
   depositMin: 'min_deposit',
   withdrawMin: 'min_withdrawal',
-  withdrawMax: 'max_withdrawal',
-  withdrawFee: 'withdrawal_fee',
-  withdrawFeePercent: 'withdrawal_fee_percent',
   trc20Address: 'trc20_wallet_address',
   trc20QrUrl: 'trc20_qr_url',
   // The user app calls the EVM network BEP20; the admin panel's coin-shaped field is ERC20.
   erc20Address: 'bep20_wallet_address',
   erc20QrUrl: 'bep20_qr_url',
   supportUrl: 'support_link',
-  apkUrl: 'apk_url',
-  businessUrl: 'business_link',
-  appVersion: 'app_version',
-  tickers: 'tickers',
-  rateTiers: 'rate_tiers',
-  referralLevel1: 'referral_level_1',
-  referralLevel2: 'referral_level_2',
-  referralLevel3: 'referral_level_3',
-  referralLevel4: 'referral_level_4',
-  referralLevel5: 'referral_level_5',
-  moderatorAmountLimit: 'moderator_amount_limit',
-  agentMaxCommission: 'agent_max_commission',
-  agentHoldDays: 'agent_hold_days',
-  agentWithdrawMin: 'agent_withdraw_min',
-  agentWithdrawMax: 'agent_withdraw_max',
-  wazirxAvg: 'wazirx_avg',
-  wazirxMin: 'wazirx_min',
-  wazirxMax: 'wazirx_max',
-  binanceAvg: 'binance_avg',
-  binanceMin: 'binance_min',
-  binanceMax: 'binance_max',
   walletSeal: 'wallet_seal',
 };
 
@@ -87,8 +36,6 @@ const settingNumber = (min, message, max = Infinity) => (value) => {
   if (!Number.isFinite(number) || number < min || number > max) throw new InvalidSetting(message);
   return number;
 };
-const settingPercent = (level) => settingNumber(0, `Referral level ${level} must be between 0 and 100`, 100);
-const settingPrice = (label) => settingNumber(0, `${label} must be 0 or more`);
 const safeUrl = (value) => {
   const url = String(value || '').trim();
   return url && (/^https?:\/\//i.test(url) || url.startsWith('/')) ? url : null;
@@ -116,54 +63,11 @@ const SETTING_CLEANERS = {
   rate: settingNumber(Number.MIN_VALUE, 'Exchange rate must be above 0'),
   depositMin: settingNumber(0, 'Minimum deposit cannot be negative'),
   withdrawMin: settingNumber(0, 'Minimum withdrawal cannot be negative'),
-  withdrawMax: settingNumber(0, 'Maximum withdrawal cannot be negative'),
-  withdrawFee: settingNumber(0, 'Withdrawal fee cannot be negative'),
-  withdrawFeePercent: settingNumber(0, 'Withdrawal fee percentage must be between 0 and 100', 100),
-  moderatorAmountLimit: settingNumber(0, 'Moderator amount limit must be 0 or more'),
-  agentMaxCommission: settingNumber(0, 'Highest agent commission must be between 0 and 100', 100),
-  agentHoldDays: settingNumber(0, 'Hold days must be between 0 and 365', 365),
-  agentWithdrawMin: settingNumber(0, 'Minimum agent withdrawal cannot be negative'),
-  agentWithdrawMax: settingNumber(0, 'Maximum agent withdrawal cannot be negative'),
-  referralLevel1: settingPercent(1),
-  referralLevel2: settingPercent(2),
-  referralLevel3: settingPercent(3),
-  referralLevel4: settingPercent(4),
-  referralLevel5: settingPercent(5),
-  wazirxAvg: settingPrice('WazirX average'),
-  wazirxMin: settingPrice('WazirX minimum'),
-  wazirxMax: settingPrice('WazirX maximum'),
-  binanceAvg: settingPrice('Binance average'),
-  binanceMin: settingPrice('Binance minimum'),
-  binanceMax: settingPrice('Binance maximum'),
   trc20Address: walletAddress('TRC20', /^T[1-9A-HJ-NP-Za-km-z]{33}$/),
   erc20Address: walletAddress('ERC20', /^0x[0-9a-fA-F]{40}$/),
   trc20QrUrl: qrImage,
   erc20QrUrl: qrImage,
   supportUrl: optionalUrl('Customer support link'),
-  apkUrl: optionalUrl('APK link'),
-  businessUrl: optionalUrl('Business cooperation link'),
-  appVersion: (value) => String(value ?? '').trim(),
-  tickers: (value) => {
-    if (!Array.isArray(value)) throw new InvalidSetting('Invalid tickers');
-    return value
-      .map((ticker) => ({
-        pair: String(ticker?.pair || '').trim(),
-        price: String(ticker?.price || '').trim(),
-        change: String(ticker?.change || '').trim(),
-      }))
-      .filter((ticker) => ticker.pair);
-  },
-  rateTiers: (value) => {
-    if (!Array.isArray(value)) throw new InvalidSetting('Invalid rate tiers');
-    const tiers = value.map((tier) => ({
-      minAmount: Number.parseFloat(tier?.minAmount),
-      bonus: Number.parseFloat(tier?.bonus),
-    }));
-    if (tiers.some((tier) => !(tier.minAmount > 0) || Number.isNaN(tier.bonus) || tier.bonus < 0)) {
-      throw new InvalidSetting('Each rate tier needs a minimum amount above 0 and a bonus of 0 or more');
-    }
-    return tiers.sort((left, right) => left.minAmount - right.minAmount);
-  },
 };
 
 function cleanSettingsPatch(body) {
@@ -222,11 +126,8 @@ function diffSettings(before, after, fields) {
 }
 
 const RISKY_SETTINGS = [
-  'rate', 'rateTiers',
-  'withdrawMin', 'withdrawMax', 'withdrawFee', 'withdrawFeePercent',
+  'rate', 'withdrawMin',
   'trc20Address', 'erc20Address', 'trc20QrUrl', 'erc20QrUrl',
-  'referralLevel1', 'referralLevel2', 'referralLevel3', 'referralLevel4', 'referralLevel5',
-  'agentMaxCommission', 'agentHoldDays', 'agentWithdrawMin', 'agentWithdrawMax',
 ];
 
 module.exports = {

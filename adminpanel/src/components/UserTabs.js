@@ -25,7 +25,7 @@ export const requestLink = (tx) => (tx && QUEUE[queueOf(tx)] ? `/${QUEUE[queueOf
 const nameWords = (s) => String(s || '').toLowerCase().replace(/[^a-z\s]/g, ' ').split(/\s+/).filter((w) => w.length > 1);
 
 // +25 USDT / −300 USDT; the sign carries the direction, the colour repeats it
-export function SignedUsdt({ value }) {
+function SignedUsdt({ value }) {
   const n = Number(value || 0);
   return <span className={n >= 0 ? styles.amountIn : styles.amountOut}>{n >= 0 ? '+' : '−'}{fmtUsdt(Math.abs(n))}</span>;
 }

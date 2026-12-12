@@ -91,46 +91,6 @@ function MarketPrice({ rate }) {
   );
 }
 
-function ListRow({ children, onRemove }) {
-  return (
-    <div className={styles.listRow}>
-      {children}
-      <button type="button" className={styles.listRemove} onClick={onRemove} aria-label="Remove"><Icon name="trash-alt" /></button>
-    </div>
-  );
-}
-
-// Figures users see in the app that are only for display: nothing is calculated from them
-function DisplaySection({ form, set }) {
-  const tickers = form.tickers || [];
-  const setTicker = (i, field, value) => set('tickers', tickers.map((t, n) => (n === i ? { ...t, [field]: value } : t)));
-  const exchange = (name, key) => (
-    <div className={styles.threeCol}>
-      {[['Avg', 'Avg'], ['Min', 'Min'], ['Max', 'Max']].map(([label, suffix]) => (
-        <Field key={suffix} label={`${name} ${label.toLowerCase()}`} id={`${key}${suffix}`}>
-          <NumberInput id={`${key}${suffix}`} step="0.01" min="0" value={form[`${key}${suffix}`]} onChange={(v) => set(`${key}${suffix}`, v)} />
-        </Field>
-      ))}
-    </div>
-  );
-  return (
-    <>
-      <SectionTitle icon="chart-bar">Home page tickers</SectionTitle>
-      {tickers.map((t, i) => (
-        <ListRow key={i} onRemove={() => set('tickers', tickers.filter((_, n) => n !== i))}>
-          <input className={styles.formInput} aria-label="Pair" placeholder="Pair, e.g. BTC USDT" value={t.pair} onChange={(e) => setTicker(i, 'pair', e.target.value)} />
-          <input className={styles.formInput} aria-label="Price" placeholder="Price" value={t.price} onChange={(e) => setTicker(i, 'price', e.target.value)} />
-          <input className={styles.formInput} aria-label="Change" placeholder="Change, e.g. +1.2%" value={t.change} onChange={(e) => setTicker(i, 'change', e.target.value)} />
-        </ListRow>
-      ))}
-      <button type="button" className={`${styles.btn} ${styles.btnSecondary}`} style={{ marginBottom: 24 }} onClick={() => set('tickers', [...tickers, { pair: '', price: '', change: '' }])}><Icon name="plus" /> Add ticker</button>
-      <SectionTitle icon="exchange-alt">Other exchanges</SectionTitle>
-      {exchange('WazirX', 'wazirx')}
-      {exchange('Binance', 'binance')}
-    </>
-  );
-}
-
 function WalletField({ label, network, form, saved, set }) {
   const addressKey = `${network}Address`;
   const qrKey = `${network}QrUrl`;
@@ -169,8 +129,6 @@ function WalletField({ label, network, form, saved, set }) {
 }
 
 function PaymentsSection({ form, saved, set, onReSign }) {
-  const tiers = form.rateTiers || [];
-  const setTier = (i, field, value) => set('rateTiers', tiers.map((t, n) => (n === i ? { ...t, [field]: value } : t)));
   const integrity = saved?.walletIntegrity;
   const is2faActive = saved?.adminTwoFactorEnabled;
 
@@ -181,38 +139,13 @@ function PaymentsSection({ form, saved, set, onReSign }) {
         <NumberInput id="rate" step="0.01" min="0" value={form.rate} onChange={(v) => set('rate', v)} />
         <MarketPrice rate={form.rate} />
       </Field>
-      <Field label="Price tiers" hint="Sells of at least the minimum get the bonus (₹ per USDT) on top of the rate. Remove all for a flat rate.">
-        {tiers.map((t, i) => (
-          <ListRow key={i} onRemove={() => set('rateTiers', tiers.filter((_, n) => n !== i))}>
-            <span className={styles.listText}>From</span>
-            <input type="number" className={styles.formInput} aria-label="Minimum USDT" step="0.01" min="0" value={t.minAmount} onChange={(e) => setTier(i, 'minAmount', e.target.value)} />
-            <span className={styles.listText}>USDT +₹</span>
-            <input type="number" className={styles.formInput} aria-label="Bonus" step="0.01" min="0" value={t.bonus} onChange={(e) => setTier(i, 'bonus', e.target.value)} />
-            <span className={styles.listText}>= ₹{((Number(form.rate) || 0) + (Number(t.bonus) || 0)).toFixed(2)}</span>
-          </ListRow>
-        ))}
-        <button type="button" className={`${styles.btn} ${styles.btnSecondary}`} onClick={() => set('rateTiers', [...tiers, { minAmount: '', bonus: '' }])}><Icon name="plus" /> Add tier</button>
-      </Field>
-      <SectionTitle icon="sliders-h">Limits & withdrawal charges</SectionTitle>
+      <SectionTitle icon="sliders-h">Limits</SectionTitle>
       <div className={styles.twoCol}>
         <Field label="Minimum deposit (USDT)" id="depositMin" hint="Users cannot deposit less than this amount">
           <NumberInput id="depositMin" min="0" value={form.depositMin} onChange={(v) => set('depositMin', v)} />
         </Field>
         <Field label="Minimum withdrawal (USDT)" id="withdrawMin" hint="Users cannot withdraw/sell less than this amount">
           <NumberInput id="withdrawMin" min="0" value={form.withdrawMin} onChange={(v) => set('withdrawMin', v)} />
-        </Field>
-      </div>
-      <div className={styles.twoCol}>
-        <Field label="Maximum withdrawal (USDT)" id="withdrawMax" hint="Maximum amount per withdrawal (set 0 for no limit)">
-          <NumberInput id="withdrawMax" min="0" value={form.withdrawMax} onChange={(v) => set('withdrawMax', v)} />
-        </Field>
-        <Field label="Withdrawal flat fee (USDT)" id="withdrawFee" hint="Fixed fee deducted per withdrawal (0 for free)">
-          <NumberInput id="withdrawFee" step="0.01" min="0" value={form.withdrawFee} onChange={(v) => set('withdrawFee', v)} />
-        </Field>
-      </div>
-      <div className={styles.twoCol}>
-        <Field label="Withdrawal percentage fee (%)" id="withdrawFeePercent" hint="Percentage fee deducted from withdrawal amount (0 for none)">
-          <NumberInput id="withdrawFeePercent" step="0.01" min="0" max="100" value={form.withdrawFeePercent} onChange={(v) => set('withdrawFeePercent', v)} />
         </Field>
       </div>
       <SectionTitle icon="coins">Crypto wallet addresses</SectionTitle>
@@ -280,9 +213,6 @@ function ContentSection({ form, set }) {
     <>
       <SectionTitle icon="link">Links</SectionTitle>
       <Field label="Customer support link (Live Chat)" id="supportUrl" hint="Live Chat link used for Customer Support (e.g. Crisp, Tawk.to, WhatsApp)"><input id="supportUrl" className={styles.formInput} value={form.supportUrl ?? ''} onChange={(e) => set('supportUrl', e.target.value)} /></Field>
-      <Field label="Android APK link" id="apkUrl" hint="Used by the app download banner"><input id="apkUrl" className={styles.formInput} value={form.apkUrl ?? ''} onChange={(e) => set('apkUrl', e.target.value)} /></Field>
-      <Field label="Business / Telegram channel link" id="businessUrl" hint="Telegram channel link for Business cooperation & Contact Us"><input id="businessUrl" className={styles.formInput} value={form.businessUrl ?? ''} onChange={(e) => set('businessUrl', e.target.value)} /></Field>
-      <Field label="App version" id="appVersion"><input id="appVersion" className={styles.formInput} value={form.appVersion ?? ''} onChange={(e) => set('appVersion', e.target.value)} /></Field>
     </>
   );
 }
@@ -459,7 +389,6 @@ export default function AdminSettingsPage() {
         ) : (
           <section className={styles.sectionCard} style={{ overflow: 'visible' }}>
             <div className={styles.settingsBody}>
-              {active.id === 'display' && <DisplaySection form={form} set={set} />}
               {active.id === 'payments' && <PaymentsSection form={form} saved={saved} set={set} onReSign={() => save(null, { reSignWallet: true })} />}
               {active.id === 'content' && <ContentSection form={form} set={set} />}
               {active.id === 'history' && <HistorySection />}

@@ -204,20 +204,5 @@ export function SignupsChart({ series }) {
   );
 }
 
-// Commission earned per period: separate totals, so columns (single series, no legend box)
-export function EarningsChart({ series }) {
-  return (
-    <Plot minHeight={200}>
-      <BarChart data={series} margin={{ top: 12, right: 16, bottom: 0, left: 0 }} barCategoryGap={2}>
-        <CartesianGrid vertical={false} stroke={GRID} />
-        <XAxis {...axisProps.x} />
-        {yAxis(yTicks(series, ['earned']))}
-        <Tooltip cursor={{ fill: 'rgba(148, 163, 184, 0.08)' }} content={<ChartTooltip unit="USDT" names={NAMES} />} isAnimationActive={false} />
-        <Bar dataKey="earned" name="Commission" fill={SINGLE} radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={false} />
-      </BarChart>
-    </Plot>
-  );
-}
-
 // Totals for the legend: "Deposits 3,250 USDT"
 export const seriesTotal = (series, key) => series.reduce((sum, s) => sum + (s[key] || 0), 0);

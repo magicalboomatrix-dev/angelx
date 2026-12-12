@@ -32,7 +32,7 @@ export const REJECT_REASONS = {
   ],
 };
 
-export const STATUS_LABELS = {
+const STATUS_LABELS = {
   PENDING: 'Pending',
   PROCESSING: 'Processing',
   SUCCESS: 'Approved',
@@ -103,24 +103,12 @@ export function adminCan(admin) {
   return admin.role === 'admin';
 }
 
-// Settings that move money: changing them asks for the password again (and the two-factor code)
-export const RISKY_SETTINGS = [
-  'rate', 'rateTiers',
-  'withdrawMin', 'withdrawMax', 'withdrawFee', 'withdrawFeePercent',
-  'trc20Address', 'erc20Address', 'trc20QrUrl', 'erc20QrUrl',
-];
-
 // Names for settings history
 export const SETTING_LABELS = {
-  rate: 'Exchange rate', rateTiers: 'Price tiers', depositMin: 'Minimum deposit',
+  rate: 'Exchange rate', depositMin: 'Minimum deposit',
   withdrawMin: 'Minimum withdrawal (USDT)',
-  withdrawMax: 'Maximum withdrawal (USDT)',
-  withdrawFee: 'Withdrawal fee (flat USDT)',
-  withdrawFeePercent: 'Withdrawal fee (%)',
   trc20Address: 'TRC20 address', erc20Address: 'ERC20 address', trc20QrUrl: 'TRC20 QR code', erc20QrUrl: 'ERC20 QR code',
-  wazirxAvg: 'WazirX average', wazirxMin: 'WazirX minimum', wazirxMax: 'WazirX maximum',
-  binanceAvg: 'Binance average', binanceMin: 'Binance minimum', binanceMax: 'Binance maximum',
-  supportUrl: 'Support link', apkUrl: 'APK link', businessUrl: 'Business link', appVersion: 'App version', tickers: 'Home page tickers',
+  supportUrl: 'Support link',
 };
 
 // Why an admin changed a balance. `user` is the line the user sees in their history; the
@@ -152,7 +140,6 @@ export const LEDGER_KINDS = {
 };
 
 // Bank reference numbers (IMPS/NEFT/RTGS UTR) are alphanumeric
-export const UTR_PATTERN = /^[A-Z0-9]{6,30}$/;
 
 // Block-explorer links for deposit transaction hashes
 export function explorerUrl(network, txid) {
