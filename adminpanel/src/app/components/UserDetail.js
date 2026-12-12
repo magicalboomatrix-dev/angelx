@@ -127,7 +127,7 @@ export default function UserDetail({ user, reload }) {
 
   return (
     <>
-      <Breadcrumbs items={[{ label: 'Users', href: '/admin/users' }, { label: name }]} />
+      <Breadcrumbs items={[{ label: 'Users', href: '/users' }, { label: name }]} />
 
       <header className={styles.profileHeader}>
         <div className={`${styles.profileAvatar} ${suspended ? styles.profileAvatarMuted : ''}`}>

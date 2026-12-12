@@ -21,7 +21,7 @@ const EPS = 1e-6;
 
 // Where a deposit or withdrawal opens in its queue
 const queueOf = (tx) => tx?.kind || tx?.type;
-export const requestLink = (tx) => (tx && QUEUE[queueOf(tx)] ? `/admin/${QUEUE[queueOf(tx)]}?status=all&open=${tx._id}` : null);
+export const requestLink = (tx) => (tx && QUEUE[queueOf(tx)] ? `/${QUEUE[queueOf(tx)]}?status=all&open=${tx._id}` : null);
 const nameWords = (s) => String(s || '').toLowerCase().replace(/[^a-z\s]/g, ' ').split(/\s+/).filter((w) => w.length > 1);
 
 // +25 USDT / −300 USDT; the sign carries the direction, the colour repeats it
@@ -301,9 +301,9 @@ export function BanksTab({ user, onChanged, canEdit }) {
 
 const auditLink = (log) => {
   if (log.targetType !== 'transaction') return null;
-  if (log.action.startsWith('DEPOSIT')) return `/admin/deposits?status=all&open=${log.targetId}`;
-  if (log.action.startsWith('WITHDRAWAL')) return `/admin/withdrawals?status=all&open=${log.targetId}`;
-  if (log.action.startsWith('SELL')) return `/admin/sells?status=all&open=${log.targetId}`;
+  if (log.action.startsWith('DEPOSIT')) return `/deposits?status=all&open=${log.targetId}`;
+  if (log.action.startsWith('WITHDRAWAL')) return `/withdrawals?status=all&open=${log.targetId}`;
+  if (log.action.startsWith('SELL')) return `/sells?status=all&open=${log.targetId}`;
   return null;
 };
 

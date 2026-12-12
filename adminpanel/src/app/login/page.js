@@ -20,7 +20,7 @@ export default function AdminLoginPage() {
     const checkAdmin = async () => {
       try {
         const res = await fetch("/api/admin/check-session");
-        if (res.ok) router.replace("/");
+        if (res.ok) router.replace("/dashboard");
       } catch (err) {
         // no cookie
       }
@@ -44,7 +44,7 @@ export default function AdminLoginPage() {
       setCode("");
       if (!result.ok) setError(result.data.error || "That code is not valid");
     } else if (result.ok) {
-      router.replace("/");
+      router.replace("/dashboard");
       return;
     } else {
       setError(result.error);

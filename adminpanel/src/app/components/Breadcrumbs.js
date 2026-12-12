@@ -8,7 +8,7 @@ import { useAdmin } from './AdminContext';
 // admins (moderators don't have one).
 export default function Breadcrumbs({ items }) {
   const { admin } = useAdmin();
-  const trail = admin?.isAdmin ? [{ label: 'Dashboard', href: '/admin/dashboard' }, ...items] : items;
+  const trail = admin?.isAdmin ? [{ label: 'Dashboard', href: '/dashboard' }, ...items] : items;
   return (
     <nav className={styles.breadcrumb} aria-label="Breadcrumb">
       {trail.map((item, i) => {

@@ -10,28 +10,28 @@ const GROUPS = [
   {
     heading: 'Queues',
     items: [
-      { href: '/admin/deposits', label: 'Pending deposits', icon: 'arrow-circle-down', keywords: 'approve crypto', perm: 'deposits' },
-      { href: '/admin/sells', label: 'Pending sells', icon: 'indian-rupee-sign', keywords: 'inr bank payout utr', perm: 'withdrawals' },
-      { href: '/admin/sells?status=PROCESSING', label: 'Sells being processed', icon: 'hand-paper', keywords: 'claimed utr pay bank', perm: 'withdrawals' },
-      { href: '/admin/withdrawals', label: 'Pending withdrawals', icon: 'arrow-circle-up', keywords: 'usdt wallet crypto trc20', perm: 'withdrawals' },
-      { href: '/admin/withdrawals?status=PROCESSING', label: 'Withdrawals being processed', icon: 'hand-paper', keywords: 'claimed txid send crypto', perm: 'withdrawals' },
-      { href: '/admin/deposits?status=all', label: 'All deposits', icon: 'list', keywords: 'history', perm: 'deposits' },
-      { href: '/admin/sells?status=all', label: 'All sells', icon: 'list', keywords: 'history inr', perm: 'withdrawals' },
-      { href: '/admin/withdrawals?status=all', label: 'All withdrawals', icon: 'list', keywords: 'history crypto', perm: 'withdrawals' },
+      { href: '/deposits', label: 'Pending deposits', icon: 'arrow-circle-down', keywords: 'approve crypto', perm: 'deposits' },
+      { href: '/sells', label: 'Pending sells', icon: 'indian-rupee-sign', keywords: 'inr bank payout utr', perm: 'withdrawals' },
+      { href: '/sells?status=PROCESSING', label: 'Sells being processed', icon: 'hand-paper', keywords: 'claimed utr pay bank', perm: 'withdrawals' },
+      { href: '/withdrawals', label: 'Pending withdrawals', icon: 'arrow-circle-up', keywords: 'usdt wallet crypto trc20', perm: 'withdrawals' },
+      { href: '/withdrawals?status=PROCESSING', label: 'Withdrawals being processed', icon: 'hand-paper', keywords: 'claimed txid send crypto', perm: 'withdrawals' },
+      { href: '/deposits?status=all', label: 'All deposits', icon: 'list', keywords: 'history', perm: 'deposits' },
+      { href: '/sells?status=all', label: 'All sells', icon: 'list', keywords: 'history inr', perm: 'withdrawals' },
+      { href: '/withdrawals?status=all', label: 'All withdrawals', icon: 'list', keywords: 'history crypto', perm: 'withdrawals' },
     ],
   },
   {
     heading: 'Pages',
     items: [
-      { href: '/admin/dashboard', label: 'Dashboard', icon: 'th-large', adminOnly: true },
-      { href: '/admin/users', label: 'Users', icon: 'users', perm: 'viewUsers', keywords: 'customers' },
-      { href: '/admin/transactions', label: 'Transactions', icon: 'history', adminOnly: true },
-      { href: '/admin/audit-logs', label: 'Audit log', icon: 'clipboard-list', adminOnly: true, keywords: 'activity history' },
-      { href: '/admin/settings', label: 'Settings', icon: 'sliders-h', adminOnly: true, keywords: 'tickers exchanges' },
-      { href: '/admin/settings?tab=payments', label: 'Exchange rate & wallets', icon: 'coins', adminOnly: true, keywords: 'rate tiers limits trc20 erc20 qr deposit' },
-      { href: '/admin/settings?tab=security', label: 'Security & two-factor', icon: 'shield-alt', adminOnly: true, keywords: '2fa password sessions' },
-      { href: '/admin/settings?tab=history', label: 'Settings history', icon: 'history', adminOnly: true, keywords: 'changes' },
-      { href: '/admin/profile', label: 'My profile', icon: 'user-shield', adminOnly: true, keywords: 'password security 2fa' },
+      { href: '/dashboard', label: 'Dashboard', icon: 'th-large', adminOnly: true },
+      { href: '/users', label: 'Users', icon: 'users', perm: 'viewUsers', keywords: 'customers' },
+      { href: '/transactions', label: 'Transactions', icon: 'history', adminOnly: true },
+      { href: '/audit-logs', label: 'Audit log', icon: 'clipboard-list', adminOnly: true, keywords: 'activity history' },
+      { href: '/settings', label: 'Settings', icon: 'sliders-h', adminOnly: true, keywords: 'tickers exchanges' },
+      { href: '/settings?tab=payments', label: 'Exchange rate & wallets', icon: 'coins', adminOnly: true, keywords: 'rate tiers limits trc20 erc20 qr deposit' },
+      { href: '/settings?tab=security', label: 'Security & two-factor', icon: 'shield-alt', adminOnly: true, keywords: '2fa password sessions' },
+      { href: '/settings?tab=history', label: 'Settings history', icon: 'history', adminOnly: true, keywords: 'changes' },
+      { href: '/profile', label: 'My profile', icon: 'user-shield', adminOnly: true, keywords: 'password security 2fa' },
     ],
   },
 ];
@@ -40,9 +40,9 @@ const TYPE_LABELS = { DEPOSIT: 'Deposit', SELL: 'Sell', WITHDRAW: 'Withdrawal', 
 const SEARCH_DELAY_MS = 200;
 
 const transactionHref = (t) => {
-  if (t.type === 'DEPOSIT') return `/admin/deposits?status=all&open=${t._id}`;
-  if (t.type === 'SELL' || t.type === 'WITHDRAW') return `/admin/${t.kind === 'WITHDRAW' || t.type === 'WITHDRAW' ? 'withdrawals' : 'sells'}?status=all&open=${t._id}`;
-  return `/admin/transactions?q=${encodeURIComponent(t._id)}`;
+  if (t.type === 'DEPOSIT') return `/deposits?status=all&open=${t._id}`;
+  if (t.type === 'SELL' || t.type === 'WITHDRAW') return `/${t.kind === 'WITHDRAW' || t.type === 'WITHDRAW' ? 'withdrawals' : 'sells'}?status=all&open=${t._id}`;
+  return `/transactions?q=${encodeURIComponent(t._id)}`;
 };
 
 // Ctrl/Cmd+K: search users and requests on the server, and jump to any page.
@@ -131,7 +131,7 @@ export default function CommandMenu({ navigate, admin, open, setOpen }) {
                 {users.length > 0 && (
                   <Command.Group heading="Users">
                     {users.map((u) => (
-                      <Command.Item key={u._id} value={`user-${u._id}`} onSelect={() => go(`/admin/users/${u._id}`)}>
+                      <Command.Item key={u._id} value={`user-${u._id}`} onSelect={() => go(`/users/${u._id}`)}>
                         <Icon name="user" style={{ width: 20 }} />
                         <span className={styles.itemMain}>{u.fullName || "Unnamed user"}</span>
                         <span className={styles.itemSub}>{u.status === "SUSPENDED" ? "Suspended · " : ""}{u.mobile ? `+91 ${u.mobile}` : u.email}</span>

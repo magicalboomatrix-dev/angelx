@@ -41,9 +41,9 @@ export function playChime() {
 }
 
 // Three queues: deposits, sells (INR to a bank) and withdrawals (USDT to a wallet)
-const QUEUE_PATH = { DEPOSIT: '/admin/deposits', SELL: '/admin/sells', WITHDRAW: '/admin/withdrawals' };
+const QUEUE_PATH = { DEPOSIT: '/deposits', SELL: '/sells', WITHDRAW: '/withdrawals' };
 const queueOf = (item) => item.kind || item.type;
-const queueHref = (item) => `${QUEUE_PATH[queueOf(item)] || '/admin/sells'}?open=${item._id}`;
+const queueHref = (item) => `${QUEUE_PATH[queueOf(item)] || '/sells'}?open=${item._id}`;
 const QUEUE_NOUN = { DEPOSIT: 'Deposit', SELL: 'Sell', WITHDRAW: 'Withdrawal' };
 
 export default function NotificationBell({ summary, prefs, onPrefsChange, healthy }) {
@@ -97,9 +97,9 @@ export default function NotificationBell({ summary, prefs, onPrefsChange, health
           </div>
 
           <div className={styles.bellCounts}>
-            <Link href="/admin/deposits" onClick={() => setOpen(false)}><b>{counts.deposits}</b><span>Deposits</span></Link>
-            <Link href="/admin/sells" onClick={() => setOpen(false)}><b>{counts.sells}</b><span>Sells</span></Link>
-            <Link href="/admin/withdrawals" onClick={() => setOpen(false)}><b>{counts.withdrawals}</b><span>Withdrawals</span></Link>
+            <Link href="/deposits" onClick={() => setOpen(false)}><b>{counts.deposits}</b><span>Deposits</span></Link>
+            <Link href="/sells" onClick={() => setOpen(false)}><b>{counts.sells}</b><span>Sells</span></Link>
+            <Link href="/withdrawals" onClick={() => setOpen(false)}><b>{counts.withdrawals}</b><span>Withdrawals</span></Link>
           </div>
           <div className={styles.bellList}>
             {!summary?.latest?.length ? (

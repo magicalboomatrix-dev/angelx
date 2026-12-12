@@ -12,7 +12,7 @@ export default function HomePage() {
     async function routeBySession() {
       const token = await ensureAdminSession();
       if (cancelled) return;
-      router.replace(token ? '/' : '/login');
+      router.replace(token ? '/dashboard' : '/login');
     }
 
     routeBySession();

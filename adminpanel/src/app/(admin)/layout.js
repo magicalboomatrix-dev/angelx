@@ -21,7 +21,7 @@ const HEALTH_POLL_MS = 2 * 60 * 1000;
 const NAV = [
   {
     label: 'Main', items: [
-      { href: '/', label: 'Dashboard', icon: 'th-large' },
+      { href: '/dashboard', label: 'Dashboard', icon: 'th-large' },
       { href: '/users', label: 'Users', icon: 'users' },
     ],
   },

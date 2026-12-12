@@ -314,7 +314,7 @@ export function DeleteUserDrawer({ open, user, onClose }) {
       const n = result?.deleted?.transactions ?? 0;
       showToast(`Account deleted — ${n} transaction${n === 1 ? '' : 's'} removed`, 'success');
       // The user page it was opened from no longer exists
-      router.replace('/admin/users');
+      router.replace('/users');
     } catch (err) {
       setError(err.message);
       setBusy(false);
