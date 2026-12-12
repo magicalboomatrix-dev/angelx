@@ -64,6 +64,7 @@ export async function requestJson(url, { method = 'POST', body, token, fallback 
 }
 
 export const postJson = (url, body, options = {}) => requestJson(url, { ...options, method: 'POST', body });
+export const putJson = (url, body, options = {}) => requestJson(url, { ...options, method: 'PUT', body });
 
 
 // A GET that returns data or a message, for lists a page cannot render without

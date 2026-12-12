@@ -14,7 +14,7 @@ import { ConfirmFields, CredentialsCard, TwoFactorCard, SessionsCard } from '@/c
 import { SETTING_LABELS } from '@/lib/adminConstants';
 import { SETTINGS_SECTIONS, settingsSection } from '@/components/settingsSections';
 import { fmtDateTime, timeAgo } from '@/components/format';
-import { getJson, postJson } from '@/lib/apiMessages';
+import { getJson, putJson } from '@/lib/apiMessages';
 
 const MAX_QR_BYTES = 1024 * 1024;
 
@@ -339,7 +339,7 @@ export default function AdminSettingsPage() {
     const section = active;
     setSaving(true);
     {
-      const result = await postJson(
+      const result = await putJson(
         '/api/admin/settings',
         { ...pick(form, section.fields), ...(confirm && { confirm }), ...extra },
         { fallback: 'Failed to save' }

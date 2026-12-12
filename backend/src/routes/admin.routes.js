@@ -42,6 +42,8 @@ router.delete('/users/:id/bank-cards/:cardId', adminController.deleteBankCard);
 // Settings and audit log
 router.get('/settings', adminController.getSettings);
 router.put('/settings', adminController.updateSettings);
+// Alias for older admin-panel builds that POSTed here (and got a 404 "Endpoint not found").
+router.post('/settings', adminController.updateSettings);
 router.get('/audit-logs', adminController.getAuditLogs);
 
 // Signed-in admin account
